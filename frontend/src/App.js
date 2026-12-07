@@ -23,7 +23,10 @@ import Users from "./pages/Users";
 import Audit from "./pages/Audit";
 import Notifications from "./pages/Notifications";
 import Settings from "./pages/Settings";
-import CustomerOrder from "./pages/CustomerOrder";
+import QrEntry from "./pages/QrEntry";
+import Zones from "./pages/Zones";
+import WaiterCalls from "./pages/WaiterCalls";
+import { EDITION_NAMES, featureEditions } from "./lib/editions";
 
 // Public POS is no longer the home page.
 // POS is available after login at /admin/pos.
@@ -45,15 +48,34 @@ const ADMIN = {
   "/admin/tables": [Tables, "tables"],
   "/admin/categories": [Categories, "menu"],
   "/admin/customers": [Customers, "customers"],
-  "/admin/feedback": [Feedback, "customers"],
+  "/admin/feedback": [Feedback, "customers", "feedback"],
   "/admin/expenses": [Expenses, "expenses"],
   "/admin/taxes": [Taxes, "taxes"],
   "/admin/users": [Users, "staff"],
-  "/admin/waiters": [Waiters, "staff"],
+  "/admin/waiters": [Waiters, "staff", "waiter_app"],
+  "/admin/zones": [Zones, "tables.manage", "zones"],
   "/admin/audit": [Audit, "audit"],
   "/admin/notifications": [Notifications, "notifications"],
   "/admin/settings": [Settings, "settings"]
 };
+
+function NotInPackage({ edition, feature }) {
+  return (
+    <div className="page">
+      <div className="card">
+        <div className="card-b empty">
+          <div>
+            <Icon n="lock" />
+          </div>
+          <p>
+            This feature is not part of your {EDITION_NAMES[edition]} package. It is available in {featureEditions(feature)}.
+            Please contact Amplemind Technologies to upgrade.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function Denied({ admin }) {
   return (
@@ -85,6 +107,8 @@ function Router() {
     error,
     user,
     can,
+    edition,
+    has,
     refresh
   } = useAuth();
 
@@ -94,7 +118,7 @@ function Router() {
   );
 
   if (qrMatch) {
-    return <CustomerOrder token={qrMatch[1]} />;
+    return <QrEntry token={qrMatch[1]} />;
   }
 
   if (loading) {
@@ -125,7 +149,10 @@ function Router() {
   // Waiter panel.
   if (path === "/waiter") {
     if (user.role === "waiter" || can("waiter")) {
-      return <Waiter />;
+      // Gold: waiter only receives zone-wise customer calls. Platinum: full waiter ordering app.
+      if (edition === "gold") return <WaiterCalls />;
+      if (has("waiter_order")) return <Waiter />;
+      return <NotInPackage edition={edition} feature="waiter_app" />;
     }
 
     return <Denied admin={false} />;
@@ -163,11 +190,13 @@ function Router() {
     );
   }
 
-  const [Page, perm] = entry;
+  const [Page, perm, feature] = entry;
 
   return (
     <Shell admin={admin}>
-      {can(perm) ? (
+      {feature && !has(feature) ? (
+        <NotInPackage edition={edition} feature={feature} />
+      ) : can(perm) ? (
         <Page key={path} />
       ) : (
         <Denied admin={admin} />

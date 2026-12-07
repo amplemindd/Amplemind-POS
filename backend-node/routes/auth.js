@@ -1,6 +1,7 @@
 "use strict";
 const bcrypt = require("bcryptjs");
 const { api, q, one, fail, audit, signToken, PERMISSIONS, str, bool, getSettings, maskSettings, saveUpload, removeUpload, isYmd, currentTenantId } = require("../lib/core");
+const ED = require("../lib/editions");
 const { ensureTenant, runRaw, accessError, accessInfo, getTenant, findLogin, assertLoginFree, reindexUser, removeUserLogins, assertLimit, normEmail, SUPPORT } = require("../lib/tenants");
 
 const attempts = new Map(); // simple brute-force protection: 6 failures / 15 min per email+ip
@@ -55,7 +56,7 @@ api.get("/api/auth/me", "auth", async (ctx) => {
     user: { ...ctx.user, permissions: ctx.user.perms },
     settings: maskSettings(await getSettings()),
     tenant: t ? {
-      id: t.id, slug: t.slug, name: t.name, plan: t.plan,
+      id: t.id, slug: t.slug, name: t.name, plan: t.plan, edition: ED.norm(t.edition), edition_name: ED.NAMES[ED.norm(t.edition)],
       subscription_ends_at: t.subscription_ends_at ? String(t.subscription_ends_at).slice(0, 10) : null,
       read_only: !!info.readOnly, in_grace: !!info.grace, notice: info.message || "",
     } : null,
@@ -66,6 +67,11 @@ api.get("/api/auth/me", "auth", async (ctx) => {
 api.get("/api/users", "staff", async () => ({
   users: await q("SELECT id, name, email, phone, role, is_active, last_login, created_at, aadhaar_no, aadhaar_image, bank_name, bank_account_no, ifsc_code, branch_name, passbook_image, joining_date, photo_image FROM bb_users ORDER BY id"),
 }));
+
+async function needWaiterPackage() {
+  const t = await getTenant(currentTenantId());
+  if (t && !ED.has(t.edition, "waiter_app")) throw fail(403, ED.message(t.edition, "waiter_app"));
+}
 
 function validUser(b, creating) {
   const name = str(b.name, 100), email = str(b.email, 150).toLowerCase(), phone = str(b.phone, 30);
@@ -103,7 +109,7 @@ api.post("/api/users", "staff", async (ctx) => {
   const b = ctx.body, v = validUser(b, true), extra = staffExtra(b);
   const role = str(b.role, 50) || "cashier"; await roleExists(role);
   if (role !== "admin") await assertLimit("staff");
-  if (role === "waiter") await waiterCheck(v, 0);
+  if (role === "waiter") { await needWaiterPackage(); await waiterCheck(v, 0); }
   if (await one("SELECT id FROM bb_users WHERE email = ?", [v.email])) throw fail(409, "A user with this email already exists.");
   await assertLoginFree(currentTenantId(), 0, { email: v.email, phone: v.phone, role });
   const hash = await bcrypt.hash(String(b.password), 10);
@@ -120,6 +126,7 @@ api.put("/api/users/:id", "staff", async (ctx) => {
   const old = await one("SELECT id, name, email, role, is_active FROM bb_users WHERE id = ?", [id]);
   if (!old) throw fail(404, "User not found.");
   const role = str(b.role, 50) || old.role; await roleExists(role);
+  if (role === "waiter" && old.role !== "waiter") await needWaiterPackage();
   if (role === "waiter") await waiterCheck(v, id);
   const active = bool(b.is_active, old.is_active);
   if (id === ctx.user.id && (!active || role !== old.role)) throw fail(400, "You cannot disable or change the role of your own account.");

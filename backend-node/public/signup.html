@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Create your cafe · Chai Order System</title>
+<title>Create your cafe · Amplemind POS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -45,6 +45,24 @@ a{color:var(--brand);font-weight:600}
 .done .tick{width:60px;height:60px;border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;margin:0 auto 16px}
 .done .tick svg{width:30px;height:30px}
 .badge{display:inline-block;background:var(--soft);color:var(--brand);font-weight:700;font-size:12.5px;border-radius:99px;padding:4px 12px;margin-bottom:14px}
+.card.wide{max-width:560px}
+.pk{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.pkg{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;border:2px solid var(--line);border-radius:16px;padding:16px 18px;background:var(--card);transition:border-color .15s,transform .08s,box-shadow .15s}
+.pkg:hover{transform:translateY(-1px);box-shadow:0 10px 24px -14px rgba(0,0,0,.35)}
+.pkg:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 40%,transparent)}
+.pkg .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pkg .nm{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.pkg .tg{font-size:11.5px;font-weight:700;border-radius:99px;padding:3px 10px;color:#fff}
+.pkg .sub2{color:var(--muted);font-size:12.5px;margin:2px 0 8px;font-weight:600}
+.pkg ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:13px;color:var(--ink2)}
+.pkg li:before{content:"\2713";color:var(--brand);font-weight:700;margin-right:6px}
+.pkg .go{margin-top:10px;font-weight:700;color:var(--brand);font-size:13.5px}
+.pkg.silver{border-color:#b8c0c8}.pkg.silver .tg{background:#7b8691}.pkg.silver:hover{border-color:#7b8691}
+.pkg.gold{border-color:#e3c46b}.pkg.gold .tg{background:#c99a14}.pkg.gold:hover{border-color:#c99a14}
+.pkg.platinum{border-color:#9bb4dc}.pkg.platinum .tg{background:#2c5aa0}.pkg.platinum:hover{border-color:#2c5aa0}
+.chosen{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:12px;padding:10px 14px;margin:0 0 4px}
+.chosen b{font-size:15px}.chosen a{cursor:pointer;font-size:13px}
+@media (max-width:520px){.pkg ul{grid-template-columns:1fr}}
 @media (max-width:900px){body{grid-template-columns:1fr}.art{display:none}}
 </style>
 </head>
@@ -63,8 +81,35 @@ a{color:var(--brand);font-weight:600}
   <div style="opacity:.6;position:relative">&copy; <span id="yr"></span> Chai Order System</div>
 </section>
 
-<section class="form"><div class="card" id="card">
-  <div id="formView">
+<section class="form"><div class="card wide" id="card">
+  <div id="pickView">
+    <h2>Choose your package</h2>
+    <p class="sub">Pick the package that fits your business. You can upgrade it later.</p>
+    <div class="pk">
+      <button type="button" class="pkg silver" data-ed="silver">
+        <div class="top"><span class="nm">Silver</span><span class="tg">POS + Order Punching + KOT</span></div>
+        <div class="sub2">Manage your own cafe from the dashboard</div>
+        <ul><li>POS billing &amp; invoice</li><li>Order punching &amp; KOT</li><li>Menu &amp; table management</li><li>Sales reports</li><li>Discounts &amp; offers</li><li>Multiple payment modes</li></ul>
+        <div class="go">Choose Silver &rarr;</div>
+      </button>
+      <button type="button" class="pkg gold" data-ed="gold">
+        <div class="top"><span class="nm">Gold</span><span class="tg">POS + Captain Call</span></div>
+        <div class="sub2">Everything in Silver + call system (no QR ordering)</div>
+        <ul><li>QR code on every table</li><li>Water, napkin, bill &amp; more</li><li>Zone-wise ring to the waiter</li><li>Waiter login for your cafe</li><li>Silent notification on POS</li><li>Call history</li></ul>
+        <div class="go">Choose Gold &rarr;</div>
+      </button>
+      <button type="button" class="pkg platinum" data-ed="platinum">
+        <div class="top"><span class="nm">Platinum</span><span class="tg">Captain App + Order from QR</span></div>
+        <div class="sub2">The complete system</div>
+        <ul><li>Everything in Gold</li><li>Customers order from QR</li><li>Waiter app with KOT</li><li>Real-time order sync</li><li>Feedback &amp; reports</li><li>Advanced user roles</li></ul>
+        <div class="go">Choose Platinum &rarr;</div>
+      </button>
+    </div>
+    <div class="foot">Already have an account? <a href="/">Sign in</a></div>
+  </div>
+
+  <div id="formView" style="display:none">
+    <div class="chosen"><span>Package: <b id="edName"></b></span><a id="edChange">Change</a></div>
     <span class="badge" id="trialBadge" style="display:none"></span>
     <h2>Create your cafe</h2>
     <p class="sub">It takes a minute. You will be the owner and can add your staff later.</p>
@@ -110,20 +155,40 @@ a{color:var(--brand);font-weight:600}
   var msg = $("msg");
   function err(t) { msg.textContent = t; msg.className = "msg on"; }
 
+  var NAMES = { silver: "Silver", gold: "Gold", platinum: "Platinum" };
+  var edition = "";
+  function pick(ed) {
+    edition = ed;
+    $("edName").textContent = NAMES[ed];
+    $("pickView").style.display = "none"; $("formView").style.display = "block";
+    $("card").className = "card";
+    try { history.replaceState(null, "", "?edition=" + ed); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  function unpick() {
+    $("formView").style.display = "none"; $("pickView").style.display = "block";
+    $("card").className = "card wide"; msg.className = "msg";
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".pkg"), function (b) { b.addEventListener("click", function () { pick(b.getAttribute("data-ed")); }); });
+  $("edChange").addEventListener("click", unpick);
+  var qe = (location.search.match(/edition=(silver|gold|platinum)/i) || [])[1];
+  if (qe) pick(qe.toLowerCase());
+
   fetch("/api/platform/config").then(function (r) { return r.json(); }).then(function (c) {
-    if (c.signup_open === false) { $("formView").style.display = "none"; $("closedView").style.display = "block"; return; }
+    if (c.signup_open === false) { $("pickView").style.display = "none"; $("formView").style.display = "none"; $("closedView").style.display = "block"; $("card").className = "card"; return; }
     if (c.trial_days) { var b = $("trialBadge"); b.textContent = c.trial_days + "-day free trial"; b.style.display = "inline-block"; }
   }).catch(function () {});
 
   $("f").addEventListener("submit", function (e) {
     e.preventDefault();
     msg.className = "msg";
+    if (!edition) return err("Please choose a package first.");
     if ($("password").value.length < 8) return err("Password must be at least 8 characters.");
     if ($("password").value !== $("password2").value) return err("Passwords do not match.");
     var btn = $("btn"); btn.disabled = true; btn.textContent = "Creating...";
     fetch("/api/platform/signup", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cafe_name: $("cafe_name").value, owner_name: $("owner_name").value, phone: $("phone").value, email: $("email").value, gst_no: $("gst_no").value, password: $("password").value })
+      body: JSON.stringify({ cafe_name: $("cafe_name").value, owner_name: $("owner_name").value, phone: $("phone").value, email: $("email").value, gst_no: $("gst_no").value, password: $("password").value, edition: edition })
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (x) {
         if (!x.ok) throw new Error((x.d && x.d.message) || "Could not create the cafe.");

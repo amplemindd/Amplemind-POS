@@ -140,7 +140,7 @@ async function runInTenant(tid, fn) {
   const info = await accessInfo(t);
   if (info.blocked) throw fail(403, info.blocked);
   await ensureTenant(t.id);
-  return als.run({ tid: t.id, readOnly: !!info.readOnly, readOnlyMessage: info.message || "" }, fn);
+  return als.run({ tid: t.id, readOnly: !!info.readOnly, readOnlyMessage: info.message || "", edition: require("./editions").norm(t.edition) }, fn);
 }
 
 // Run fn() as cafe `tid` with NO status checks (owner/platform operations).
@@ -310,7 +310,8 @@ async function provisionOwner(tid, o) {
     pending true  -> wait for the owner's approval (nothing is created until approved)
     plan / subscriptionEndsAt -> for cafes the owner adds by hand
 */
-async function createTenant({ name, ownerName, email, phone, password, gst, trial, pending, plan, subscriptionEndsAt }) {
+async function createTenant({ name, ownerName, email, phone, password, gst, trial, pending, plan, subscriptionEndsAt, edition }) {
+  edition = require("./editions").norm(edition);
   email = String(email).trim().toLowerCase();
   const emailKey = normEmail(email);
   if (await findLogin("e:" + email)) {
@@ -334,11 +335,11 @@ async function createTenant({ name, ownerName, email, phone, password, gst, tria
   const [ins] = await pool.query(
     `INSERT INTO platform_tenants
       (slug, name, owner_name, owner_email, owner_phone, plan, subscription_ends_at, status,
-       owner_email_key, owner_phone_key, gst_no, pending_password_hash, approved_at)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?, ${pending ? "NULL" : "NOW()"})`,
+       owner_email_key, owner_phone_key, gst_no, pending_password_hash, edition, approved_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, ${pending ? "NULL" : "NOW()"})`,
     [
       slug, name, ownerName, email, phone || null, planCode, endsAt, pending ? "pending" : "active",
-      emailKey, phoneKey(phone) || null, normGst(gst) || null, pending ? hash : null,
+      emailKey, phoneKey(phone) || null, normGst(gst) || null, pending ? hash : null, edition,
     ]
   );
   const tid = ins.insertId;

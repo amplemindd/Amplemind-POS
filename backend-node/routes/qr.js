@@ -2,6 +2,9 @@
 const crypto = require("crypto");
 const { api, q, one, fail, notify, getSettings, str, pool } = require("../lib/core");
 const { saveOrder, OPEN_SQL } = require("./orders");
+const ED = require("../lib/editions");
+const { currentStore } = require("../lib/tenantSql");
+const edition = () => ED.norm((currentStore() || {}).edition);
 
 const CALL_COOLDOWN_SEC = 15; // customer may ring the bell once per table every 15 seconds
 const SERVED_VISIBLE_MIN = 10; // "Served" / "Cancelled" stays visible on the customer's phone for 10 minutes
@@ -76,6 +79,25 @@ const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 // Customer feedback table (created automatically the first time it is needed)
 async function ensureFeedbackTable() {}
 
+// Which page should this QR open? (Silver: none, Gold: call page, Platinum: full order page)
+api.get("/api/public/qr/:token/info", null, async (ctx) => {
+  const table = await one(
+    "SELECT id, name, capacity FROM bb_tables WHERE qr_token = ? AND is_active = 1",
+    [str(ctx.params.token, 36)],
+  );
+  if (!table) throw fail(404, "This table QR code is invalid or inactive.");
+  const S = await getSettings();
+  return {
+    edition: edition(),
+    table: { id: table.id, name: table.name },
+    restaurant: S.restaurant_name || "Restaurant",
+    tagline: S.tagline || "",
+    show_tagline: S.show_tagline !== false,
+    logo_url: S.logo_url || "",
+    phone: S.phone || "",
+  };
+});
+
 api.get("/api/public/qr/:token", null, async (ctx) => {
   const table = await one(
     "SELECT id, name, capacity, qr_token FROM bb_tables WHERE qr_token = ? AND is_active = 1",
@@ -83,6 +105,15 @@ api.get("/api/public/qr/:token", null, async (ctx) => {
   );
   if (!table) throw fail(404, "This table QR code is invalid or inactive.");
   const S = await getSettings();
+  if (edition() !== "platinum") {
+    // Gold: calling only, no menu / ordering
+    return {
+      table: { id: table.id, name: table.name, capacity: table.capacity },
+      restaurant: S.restaurant_name || "Restaurant", tagline: S.tagline || "", show_tagline: S.show_tagline !== false,
+      logo_url: S.logo_url || "", phone: S.phone || "", address: S.address || "",
+      categories: [], products: [], party: null, me: null,
+    };
+  }
   await partyReady();
   const party = await one(ACTIVE_PARTY, [table.id]);
   // who is scanning? (cookie of this phone) -> saved name and earlier orders
@@ -375,7 +406,11 @@ api.post("/api/public/qr/:token/call", null, async (ctx) => {
   }
 
   // What does the customer need? (all optional; a plain bell press keeps the old behaviour)
-  const LABELS = { water: "Water", cutlery: "Cutlery", tissues: "Tissues", other: "Other" };
+  const LABELS = {
+    water: "Water", napkin: "Paper Napkin", cutlery: "Cutlery", tissues: "Tissues",
+    clean: "Clean Table", sauce: "Sauce / Ketchup", menu: "Menu Card", other: "Other",
+  };
+  const isGold = edition() === "gold";
   const wanted = [...new Set(Array.isArray(ctx.body.requests) ? ctx.body.requests : Array.isArray(ctx.body.needs) ? ctx.body.needs : [])]
     .filter((k) => typeof k === "string" && has(LABELS, k))
     .map((k) => LABELS[k]);
@@ -384,7 +419,7 @@ api.post("/api/public/qr/:token/call", null, async (ctx) => {
   const kind = ["bill", "request"].includes(ctx.body.kind) ? ctx.body.kind : "call";
   const extra = str(ctx.body.note, 200).replace(/\s+/g, " ");
 
-  if (kind === "bill") {
+  if (kind === "bill" && !isGold) {
     const hasOrder = await one(
       `SELECT id FROM bb_orders
        WHERE table_id = ? AND (${OPEN_SQL}
@@ -416,6 +451,14 @@ api.post("/api/public/qr/:token/call", null, async (ctx) => {
     link_id: table.id,
     dedupe: `qr-call-${table.id}-${Date.now()}`,
   });
+  // Gold: the ring goes to the waiter(s) of the table's zone only (see /api/waiter/calls)
+  if (isGold) {
+    const z = await one("SELECT zone_id FROM bb_tables WHERE id = ?", [table.id]);
+    await q("INSERT INTO bb_calls (table_id, table_name, zone_id, kind, needs, note) VALUES (?,?,?,?,?,?)", [
+      table.id, table.name, z ? z.zone_id : null, kind,
+      kind === "bill" ? "Bill" : needs || null, extra || null,
+    ]);
+  }
   return {
     message:
       kind === "bill"
@@ -541,5 +584,7 @@ api.get("/api/qr/events", "pos", async (ctx) => {
      ) t ORDER BY id ASC`,
     [after],
   );
-  return { events };
+  // Gold: the cashier screen only gets a silent notification, the ring is for the waiters.
+  const silent = edition() === "gold";
+  return { events: events.map((e) => (silent ? { ...e, silent: true } : e)) };
 });

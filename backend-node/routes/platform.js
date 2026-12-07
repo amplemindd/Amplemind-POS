@@ -6,6 +6,7 @@
 const bcrypt = require("bcryptjs");
 const { api, q, one, fail, str, signToken, signPlatformToken, isYmd } = require("../lib/core");
 const T = require("../lib/tenants");
+const ED = require("../lib/editions");
 const { runRaw } = T;
 const { TENANT_TABLES } = require("../lib/tenantSql");
 
@@ -72,7 +73,7 @@ function shape(t) {
   if (end) days_left = Math.round((Date.parse(end) - Date.parse(today)) / 86400000);
   return {
     id: t.id, slug: t.slug, name: t.name, owner_name: t.owner_name, owner_email: t.owner_email, owner_phone: t.owner_phone,
-    gst_no: t.gst_no, status: t.status, state, plan: t.plan, plan_name: t.plan_name || t.plan, is_trial: !!t.is_trial,
+    gst_no: t.gst_no, edition: ED.norm(t.edition), edition_name: ED.NAMES[ED.norm(t.edition)], status: t.status, state, plan: t.plan, plan_name: t.plan_name || t.plan, is_trial: !!t.is_trial,
     subscription_ends_at: end, days_left, notes: t.notes, created_at: t.created_at, approved_at: t.approved_at,
   };
 }
@@ -141,7 +142,7 @@ function lastMonths(n) {
 /* ======================= PUBLIC ======================= */
 api.get("/api/platform/config", null, async () => {
   const S = await T.getPlatformSettings();
-  return { signup_open: !!S.signup_open, approval_required: !!S.approval_required, trial_days: Number(S.trial_days) || 14 };
+  return { signup_open: !!S.signup_open, approval_required: !!S.approval_required, trial_days: Number(S.trial_days) || 14, editions: ED.ORDER };
 });
 
 api.post("/api/platform/signup", null, async (ctx) => {
@@ -149,8 +150,10 @@ api.post("/api/platform/signup", null, async (ctx) => {
   if (!S.signup_open) throw fail(403, "New sign-ups are closed right now." + T.SUPPORT());
   if (limited(`signup|${ctx.ip}`, Number(process.env.SIGNUP_LIMIT_PER_HOUR) || 5, 60 * 60 * 1000)) throw fail(429, "Too many sign-ups from this network. Please try later.");
   const v = validOwner(ctx.body, { phoneRequired: true });
-  const t = await T.createTenant({ ...v, trial: true, pending: !!S.approval_required });
-  await log({ ip: ctx.ip }, "signup", t, `${v.ownerName} <${v.email}> ${t.status === "pending" ? "(waiting for approval)" : "(trial started)"}`);
+  const edition = String(ctx.body.edition || "").toLowerCase();
+  if (!ED.isEdition(edition)) throw fail(400, "Please choose a package: Silver, Gold or Platinum.");
+  const t = await T.createTenant({ ...v, edition, trial: true, pending: !!S.approval_required });
+  await log({ ip: ctx.ip }, "signup", t, `${v.ownerName} <${v.email}> [${ED.NAMES[edition]}] ${t.status === "pending" ? "(waiting for approval)" : "(trial started)"}`);
   if (t.status === "pending") {
     return { __status: 201, pending: true, message: "Thank you! Your request is received. We will approve it shortly and contact you." };
   }
@@ -311,8 +314,9 @@ api.post("/api/platform/tenants", "platform.write", async (ctx) => {
   if (!(await T.getPlan(plan))) throw fail(400, "Choose a valid plan.");
   if (ctx.body.subscription_ends_at && !isYmd(ctx.body.subscription_ends_at)) throw fail(400, "Use the date format YYYY-MM-DD.");
   const end = ctx.body.subscription_ends_at || null;
-  const t = await T.createTenant({ ...v, trial: false, pending: false, plan, subscriptionEndsAt: end });
-  await log(ctx, "create", t, `Created cafe for ${v.email} on plan ${plan}`);
+  const edition = ED.isEdition(ctx.body.edition) ? String(ctx.body.edition).toLowerCase() : "platinum";
+  const t = await T.createTenant({ ...v, trial: false, pending: false, plan, subscriptionEndsAt: end, edition });
+  await log(ctx, "create", t, `Created cafe for ${v.email} on plan ${plan}, package ${ED.NAMES[edition]}`);
   return { __status: 201, tenant: { id: t.id, slug: t.slug, name: t.name }, message: "Cafe created." };
 });
 
@@ -334,6 +338,11 @@ api.patch("/api/platform/tenants/:id", "platform.write", async (ctx) => {
   if (b.subscription_ends_at !== undefined) {
     if (b.subscription_ends_at && !isYmd(b.subscription_ends_at)) throw fail(400, "Use the date format YYYY-MM-DD.");
     sets.push("subscription_ends_at = ?"); p.push(b.subscription_ends_at || null); notes.push(`valid till ${b.subscription_ends_at || "no expiry"}`);
+  }
+  if (b.edition !== undefined) {
+    const e = String(b.edition).toLowerCase();
+    if (!ED.isEdition(e)) throw fail(400, "Package must be silver, gold or platinum.");
+    sets.push("edition = ?"); p.push(e); notes.push(`package ${ED.norm(t.edition)} -> ${e}`);
   }
   if (b.notes !== undefined) { sets.push("notes = ?"); p.push(str(b.notes, 500) || null); }
   if (b.name !== undefined) { const n = str(b.name, 150); if (n.length < 2) throw fail(400, "Enter a cafe name."); sets.push("name = ?"); p.push(n); }

@@ -724,7 +724,7 @@ td.right,th.right{text-align:right}
           return h("tr", { class: "click", onclick: function () { openCafe(t.id); } },
             h("td", {}, h("div", { class: "name", text: t.name }), h("div", { class: "small", text: t.slug })),
             h("td", {}, h("div", { text: t.owner_name }), h("div", { class: "small", text: t.owner_email + (t.owner_phone ? " \u00B7 " + t.owner_phone : "") })),
-            h("td", {}, h("span", { class: "pill plain", text: t.plan_name })),
+            h("td", {}, h("span", { class: "pill plain", text: t.plan_name }), h("div", { class: "small", text: (t.edition_name || "Platinum") + " package" })),
             h("td", {}, h("div", { text: t.subscription_ends_at ? fdate(t.subscription_ends_at) : (t.state === "pending" ? "Starts on approval" : "No expiry") }), t.state === "pending" || !t.subscription_ends_at ? null : leftText(t)),
             h("td", {}, pill(t.state)),
             h("td", { class: "small", text: fdate(t.created_at) }));
@@ -737,6 +737,7 @@ td.right,th.right{text-align:right}
 
   function newCafeModal() {
     var f = { name: h("input", { maxlength: 150 }), owner: h("input", { maxlength: 100 }), phone: h("input", { type: "tel", maxlength: 20 }), email: h("input", { type: "email" }), pass: h("input", { type: "text", placeholder: "Min 8 characters" }), end: h("input", { type: "date" }) };
+    f.edition = h("select", {}, [["silver","Silver"],["gold","Gold"],["platinum","Platinum"]].map(function (e) { return h("option", { value: e[0], text: e[1], selected: e[0] === "platinum" }); }));
     f.plan = h("select", { onchange: syncEnd }, S.plans.filter(function (p) { return p.is_active; }).map(function (p) { return h("option", { value: p.code, text: p.name + (p.price > 0 ? " \u00B7 " + money(p.price) : ""), selected: p.code === "free" }); }));
     function syncEnd() {
       var p = S.plans.filter(function (x) { return x.code === f.plan.value; })[0];
@@ -746,11 +747,11 @@ td.right,th.right{text-align:right}
     var err = h("div", { class: "err" });
     modal("Create a cafe", "The owner can sign in with this email and password.", h("div", {},
       field("Cafe / restaurant name", f.name), h("div", { class: "grid2" }, field("Owner name", f.owner), field("Mobile", f.phone)),
-      field("Owner email", f.email), field("Password", f.pass), h("div", { class: "grid2" }, field("Plan", f.plan), field("Valid till", f.end, "Empty = no expiry")), err), [
+      field("Owner email", f.email), field("Password", f.pass), field("Package (Silver / Gold / Platinum)", f.edition), h("div", { class: "grid2" }, field("Plan", f.plan), field("Valid till", f.end, "Empty = no expiry")), err), [
       { text: "Cancel" },
       { text: "Create cafe", kind: "", onClick: function (close, btn) {
         err.textContent = "";
-        busy(btn, api("/tenants", { method: "POST", body: { cafe_name: f.name.value, owner_name: f.owner.value, phone: f.phone.value, email: f.email.value, password: f.pass.value, plan: f.plan.value, subscription_ends_at: f.end.value } }))
+        busy(btn, api("/tenants", { method: "POST", body: { cafe_name: f.name.value, owner_name: f.owner.value, phone: f.phone.value, email: f.email.value, password: f.pass.value, edition: f.edition.value, plan: f.plan.value, subscription_ends_at: f.end.value } }))
           .then(function (r) { close(); toast(r.message); refreshView(); }).catch(function (e) { err.textContent = e.message; });
       } }]);
   }
@@ -823,7 +824,7 @@ td.right,th.right{text-align:right}
     } else body.appendChild(h("div", { class: "box" }, h("span", { class: "muted", text: "This cafe has no data yet. It is created when you approve the request." })));
     body.appendChild(h("div", { class: "box" }, h("h4", { text: "Details" }), h("dl", { class: "meta" },
       h("dt", { text: "Owner" }), h("dd", { text: t.owner_name }), h("dt", { text: "Email" }), h("dd", { text: t.owner_email }), h("dt", { text: "Mobile" }), h("dd", { text: t.owner_phone || "\u2014" }),
-      h("dt", { text: "GST" }), h("dd", { text: t.gst_no || "\u2014" }), h("dt", { text: "Plan" }), h("dd", { text: t.plan_name }),
+      h("dt", { text: "GST" }), h("dd", { text: t.gst_no || "\u2014" }), h("dt", { text: "Plan" }), h("dd", { text: t.plan_name }), h("dt", { text: "Package" }), h("dd", { text: t.edition_name || "Platinum" }),
       h("dt", { text: "Valid till" }), h("dd", { text: t.subscription_ends_at ? fdate(t.subscription_ends_at) : "No expiry" }), h("dt", { text: "Last bill" }), h("dd", { text: st && st.last_order_at ? fdt(st.last_order_at) : "\u2014" }),
       h("dt", { text: "Total sales" }), h("dd", { text: st ? money(st.sales_total) + " \u00B7 " + nf(st.orders_30d) + " orders in 30 days" : "\u2014" }))));
     var notes = h("textarea", { rows: 3, maxlength: 500, placeholder: "Private notes about this cafe (only you see this)", disabled: !isOwner() }); notes.value = t.notes || "";
@@ -839,9 +840,10 @@ td.right,th.right{text-align:right}
     var end = h("input", { type: "date", value: t.subscription_ends_at || "", disabled: ro });
     var status = h("select", { disabled: ro || t.state === "pending" }, h("option", { value: "active", text: "Active", selected: t.status === "active" }), h("option", { value: "suspended", text: "Suspended", selected: t.status !== "active" }));
     var name = h("input", { value: t.name, maxlength: 150, disabled: ro });
-    var main = h("div", { class: "box" }, h("h4", { text: "Plan and validity" }), h("div", { class: "grid2" }, field("Plan", plan), field("Valid till", end, "Empty = no expiry")), h("div", { class: "grid2" }, field("Status", status), field("Cafe name", name)));
+    var edSel = h("select", { disabled: ro }, [["silver","Silver"],["gold","Gold"],["platinum","Platinum"]].map(function (e) { return h("option", { value: e[0], text: e[1], selected: e[0] === (t.edition || "platinum") }); }));
+    var main = h("div", { class: "box" }, h("h4", { text: "Plan and validity" }), h("div", { class: "grid2" }, field("Plan", plan), field("Valid till", end, "Empty = no expiry")), h("div", { class: "grid2" }, field("Status", status), field("Cafe name", name)), field("Package (Silver / Gold / Platinum)", edSel, "Changing the package switches features on or off for this cafe within a few seconds."));
     if (!ro) main.appendChild(h("button", { class: "btn sm", text: "Save changes", onclick: function (e) {
-      var b = { plan: plan.value, subscription_ends_at: end.value || "", name: name.value }; if (t.state !== "pending") b.status = status.value;
+      var b = { plan: plan.value, edition: edSel.value, subscription_ends_at: end.value || "", name: name.value }; if (t.state !== "pending") b.status = status.value;
       busy(e.currentTarget, api("/tenants/" + t.id, { method: "PATCH", body: b })).then(function (r) { toast(r.message); reload(); }).catch(function () {}); } }));
     body.appendChild(main);
     if (ro) return;

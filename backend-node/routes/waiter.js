@@ -2,6 +2,7 @@
 // Waiter mobile app: own login (mobile number + password), table list, menu and KOT sending.
 const bcrypt = require("bcryptjs");
 const { api, q, one, fail, audit, notify, signToken, getSettings, str, pool } = require("../lib/core");
+const ED = require("../lib/editions");
 const { ensureTenant, runRaw, accessError, getTenant, findLogin } = require("../lib/tenants");
 const { saveOrder, OPEN_SQL } = require("./orders");
 
@@ -29,13 +30,15 @@ api.post("/api/waiter/login", null, async (ctx) => {
       await audit({ ip: ctx.ip, req: ctx.req }, { action: "Failed", module: "System", details: `Failed waiter login for ${phone}`, level: "warning", user_name: phone });
       throw fail(401, u && !u.is_active ? "This account is disabled. Please contact the manager." : "Wrong mobile number or password.");
     }
-    const blocked = accessError(await getTenant(login.tenant_id));
+    const tenantRow = await getTenant(login.tenant_id);
+    const blocked = accessError(tenantRow);
     if (blocked) throw fail(403, blocked);
+    if (!ED.has(tenantRow.edition, "waiter_app")) throw fail(403, ED.message(tenantRow.edition, "waiter_app"));
     attempts.delete(key);
     await q("UPDATE bb_users SET last_login = NOW() WHERE id = ?", [u.id]);
     const user = { id: u.id, name: u.name, email: u.email, role: u.role };
     await audit({ user, ip: ctx.ip, req: ctx.req }, { action: "Login", module: "System", details: "Waiter login successful" });
-    return { token: signToken(user), user: { ...user, permissions: JSON.parse(u.permissions || "[]") } };
+    return { token: signToken(user), user: { ...user, permissions: JSON.parse(u.permissions || "[]") }, edition: ED.norm(tenantRow.edition) };
   });
 });
 
@@ -103,3 +106,40 @@ api.get("/api/kots/latest", "pos", async () => ({
 api.get("/api/waiters/stats", "staff", async () => ({
   stats: await q("SELECT waiter_id, COUNT(*) kots, SUM(DATE(created_at) = CURDATE()) today, MAX(created_at) last_kot FROM bb_kots GROUP BY waiter_id"),
 }));
+/* ---------------- Gold package: zone-wise customer calls for waiters ----------------
+   A customer scans the table QR and presses "Call" -> a row in bb_calls with the table's zone.
+   Only the waiter(s) of THAT zone see / hear it. A table without a zone rings every waiter
+   (so nothing is missed); a waiter without a zone only gets calls of tables without a zone. */
+const CALL_VISIBLE_HOURS = 3;
+async function waiterZone(userId) {
+  const u = await one("SELECT zone_id FROM bb_users WHERE id = ?", [userId]);
+  const zoneId = u && u.zone_id ? Number(u.zone_id) : null;
+  const zone = zoneId ? await one("SELECT id, name FROM bb_zones WHERE id = ?", [zoneId]) : null;
+  return { zoneId: zone ? zone.id : null, zone };
+}
+const SEE = "(zone_id IS NULL OR zone_id = ?)";
+
+api.get("/api/waiter/calls", "waiter", async (ctx) => {
+  const { zoneId, zone } = await waiterZone(ctx.user.id);
+  const zid = zoneId || 0; // zone_id is never 0, so a waiter without a zone only matches "zone_id IS NULL"
+  const pending = await q(
+    `SELECT id, table_id, table_name, zone_id, kind, needs, note, created_at,
+            TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age
+     FROM bb_calls WHERE status = 'pending' AND ${SEE} AND created_at > DATE_SUB(NOW(), INTERVAL ${CALL_VISIBLE_HOURS} HOUR)
+     ORDER BY id ASC LIMIT 50`, [zid]);
+  const recent = await q(
+    `SELECT id, table_name, kind, needs, acked_name, acked_at, created_at FROM bb_calls
+     WHERE status = 'done' AND ${SEE} AND acked_at > DATE_SUB(NOW(), INTERVAL 60 MINUTE)
+     ORDER BY id DESC LIMIT 10`, [zid]);
+  return { zone, has_zone: !!zone, calls: pending, recent };
+});
+
+api.post("/api/waiter/calls/:id/ack", "waiter", async (ctx) => {
+  const { zoneId } = await waiterZone(ctx.user.id);
+  const id = Number(ctx.params.id) || 0;
+  const c = await one(`SELECT id, status, acked_name, table_name FROM bb_calls WHERE id = ? AND ${SEE}`, [id, zoneId || 0]);
+  if (!c) throw fail(404, "This call was not found for your zone.");
+  if (c.status !== "pending") throw fail(409, c.acked_name ? `Already attended by ${c.acked_name}.` : "Already attended.");
+  await q("UPDATE bb_calls SET status = 'done', acked_by = ?, acked_name = ?, acked_at = NOW() WHERE id = ? AND status = 'pending'", [ctx.user.id, ctx.user.name, id]);
+  return { message: `Table ${c.table_name} marked as attended.` };
+});

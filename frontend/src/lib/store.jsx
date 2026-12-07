@@ -3,6 +3,7 @@ import { api, setToken } from "./api";
 import { setLanguage, savedLang } from "../i18n";
 import { applyAppearance } from "./borders";
 import { fontStack } from "../i18n/fonts";
+import { hasFeature, normEdition } from "./editions";
 
 /* ---------- tiny router ---------- */
 let handoff = null;
@@ -65,9 +66,9 @@ export function UIProvider({ children }) {
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
 export function AuthProvider({ children }) {
-  const [st, setSt] = useState({ loading: true, user: null, settings: {}, error: "" });
+  const [st, setSt] = useState({ loading: true, user: null, settings: {}, tenant: null, error: "" });
   const refresh = useCallback(async () => {
-try { const d = await api("/auth/me"); setSt({ loading: false, user: d.user, settings: d.settings || {}, error: "" }); }    catch (e) { setSt((s) => ({ ...s, loading: false, error: e.message })); }
+try { const d = await api("/auth/me"); setSt({ loading: false, user: d.user, settings: d.settings || {}, tenant: d.tenant || null, error: "" }); }    catch (e) { setSt((s) => ({ ...s, loading: false, error: e.message })); }
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
   // Apply theme / font / language. Cached in localStorage so the login page (before /auth/me) also uses them.
@@ -87,7 +88,9 @@ try { const d = await api("/auth/me"); setSt({ loading: false, user: d.user, set
   const login = async (email, password) => { const d = await api("/auth/login", { method: "POST", body: { email, password } }); setToken(d.token); await refresh(); return d.user; };
   const logout = async () => { try { await api("/auth/logout", { method: "POST" }); } catch { /* ignore */ } setToken(""); setSt((s) => ({ ...s, loading: false, user: null, error: "" })); };
   const can = (p) => !!st.user && (st.user.permissions.includes("*") || st.user.permissions.includes(p));
-  return <AuthCtx.Provider value={{ ...st, refresh, login, logout, can, isStaff: !!st.user && !st.user.public }}>{children}</AuthCtx.Provider>;
+  const edition = normEdition(st.tenant && st.tenant.edition);
+  const has = (feature) => hasFeature(edition, feature);
+  return <AuthCtx.Provider value={{ ...st, refresh, login, logout, can, edition, has, isStaff: !!st.user && !st.user.public }}>{children}</AuthCtx.Provider>;
 }
 
 /* ---------- shell context (search text, base path) ---------- */

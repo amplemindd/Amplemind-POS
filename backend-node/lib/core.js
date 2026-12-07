@@ -71,6 +71,7 @@ const clearSettingsCache = () => {
 /* ---------- AUTH / PERMISSIONS ---------- */
 
 const { PERMISSIONS } = require("./permissions");
+const EDITIONS = require("./editions");
 
 // Safe permission check: null user will never crash.
 const can = (user, perm) =>
@@ -488,6 +489,15 @@ async function dispatch(req, res, url) {
     const isPlatform = typeof r.perm === "string" && r.perm.startsWith("platform");
 
     const exec = async () => {
+      // Package check (Silver / Gold / Platinum): is this feature part of the cafe's package?
+      {
+        const st0 = currentStore();
+        const feature = st0 && st0.edition ? EDITIONS.featureFor(url.pathname) : null;
+        if (feature && !EDITIONS.has(st0.edition, feature)) {
+          throw fail(403, EDITIONS.message(st0.edition, feature));
+        }
+      }
+
       if (isPlatform) {
         ctx.admin = await authenticatePlatform(req);
 

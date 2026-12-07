@@ -45,11 +45,12 @@ const ADMIN = [
   ["tables", "Tables", "table", "/admin/tables", "tables"],
   ["categories", "Categories & Items", "folder", "/admin/categories", "menu"],
   ["customers", "Customers", "users", "/admin/customers", "customers"],
-  ["feedback", "Feedback", "sparkle", "/admin/feedback", "customers"],
+  ["feedback", "Feedback", "sparkle", "/admin/feedback", "customers", "feedback"],
   ["expenses", "Expenses", "rupee", "/admin/expenses", "expenses"],
   ["taxes", "Taxes / GST", "percent", "/admin/taxes", "taxes"],
   ["users", "Staff / Users", "user", "/admin/users", "staff"],
-  ["waiters", "Waiters", "utensils", "/admin/waiters", "staff"],
+  ["waiters", "Waiters", "utensils", "/admin/waiters", "staff", "waiter_app"],
+  ["zones", "Zones & Rings", "pin", "/admin/zones", "tables.manage", "zones"],
   ["audit", "Audit Logs", "clock", "/admin/audit", "audit"],
   [
     "notifications",
@@ -83,7 +84,7 @@ const NOTE_LINK = {
 };
 
 export default function Shell({ admin, children }) {
-  const { user, settings, can, logout, isStaff } = useAuth();
+  const { user, settings, can, has, logout, isStaff } = useAuth();
   const path = usePath();
   const [search, setSearch] = useState("");
   const [catSel, setCatSel] = useState("");
@@ -488,7 +489,8 @@ export default function Shell({ admin, children }) {
 
           if (isCall) {
             // Customer Call plays bell.mp3 only; skip the regular beep for this popup.
-            ringBell();
+            // Gold package: the ring is only for the waiter of the zone, the POS gets a silent notification.
+            if (!event.silent) ringBell();
           } else {
             // New customer order: add to the "New Orders" list. The ring repeats until it is accepted.
             if (hasPendingRef.current) ringOrder();
@@ -571,7 +573,7 @@ export default function Shell({ admin, children }) {
   const ordRef = useClickAway(() => setOrdMenu(""));
   const groups = [["held", "Held bills", openOrders]];
   const uRef = useClickAway(() => setUmenu(false));
-  const nav = admin ? ADMIN.filter((n) => can(n[4])) : PUBLIC;
+  const nav = admin ? ADMIN.filter((n) => can(n[4]) && (!n[5] || has(n[5]))) : PUBLIC;
   const poCats = cats.data?.categories || [];
   const poCur = String(catSel || (poCats[0] && poCats[0].id) || "");
   const act = (to) => (to === "/" ? path === "/" : path === to);

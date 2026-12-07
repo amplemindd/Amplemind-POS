@@ -418,6 +418,32 @@ async function provisionTenant(tid, opts = {}) {
       INDEX idx_fb_rating (rating)
     )`);
 
+    // ---- Editions (Gold): zones, zone of a table / waiter, and customer calls ----
+    await q(`CREATE TABLE IF NOT EXISTS bb_zones (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(60) NOT NULL UNIQUE,
+      sort_order INT NOT NULL DEFAULT 0,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`);
+    await addColumn("bb_tables", "zone_id", "INT NULL");
+    await addColumn("bb_users", "zone_id", "INT NULL");
+    await q(`CREATE TABLE IF NOT EXISTS bb_calls (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      table_id INT NOT NULL,
+      table_name VARCHAR(50) NOT NULL,
+      zone_id INT NULL,
+      kind VARCHAR(12) NOT NULL DEFAULT 'call',
+      needs VARCHAR(300) NULL,
+      note VARCHAR(200) NULL,
+      status VARCHAR(10) NOT NULL DEFAULT 'pending',
+      acked_by INT NULL,
+      acked_name VARCHAR(100) NULL,
+      acked_at DATETIME NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_call_zone (zone_id, status),
+      INDEX idx_call_created (created_at)
+    )`);
+
     // Returning QR customers (recognised by a cookie) and their orders
     await q(`CREATE TABLE IF NOT EXISTS bb_qr_customers (
       cid CHAR(32) PRIMARY KEY,
@@ -659,6 +685,8 @@ async function migrateGlobal() {
   await addGlobalColumn("platform_tenants", "gst_no", "VARCHAR(20) NULL");
   await addGlobalColumn("platform_tenants", "pending_password_hash", "VARCHAR(100) NULL");
   await addGlobalColumn("platform_tenants", "approved_at", "TIMESTAMP NULL");
+  // Package of the cafe: silver | gold | platinum. Cafes that already exist keep every feature (platinum).
+  await addGlobalColumn("platform_tenants", "edition", "VARCHAR(12) NOT NULL DEFAULT 'platinum'");
   await q("UPDATE platform_tenants SET owner_email_key = LOWER(owner_email) WHERE owner_email_key IS NULL");
 
   const [{ pn }] = await q("SELECT COUNT(*) pn FROM platform_plans");

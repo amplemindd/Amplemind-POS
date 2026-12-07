@@ -51,7 +51,8 @@ function FloorTile({ t, on, onClick, i }) {
 }
 
 function Detail({ id, onClose, refresh, admin }) {
-  const { can, settings } = useAuth();
+  const { can, settings, has, edition } = useAuth();
+  const gold = edition === "gold";
   const { toast, ask } = useUI();
   const d = useFetch(`/tables/${id}`, null, [id]);
   const [rec, setRec] = useState(false);
@@ -131,7 +132,7 @@ const makeQr = () => {
           <Icon n="x" /> Close
         </button>
       </div>
-      {admin && can("tables.manage") && (
+      {admin && can("tables.manage") && has("qr_codes") && (
         <button
           className="btn pri block"
           onClick={makeQr}
@@ -309,8 +310,8 @@ const makeQr = () => {
               <div className="qrm-img">
                 <img src={qrData} alt={`QR Code ${t.name}`} />
               </div>
-              <h4 className="qrm-title">SCAN &amp; ORDER</h4>
-              <p className="qrm-sub">Order directly from your mobile — no waiting!</p>
+              <h4 className="qrm-title">{gold ? "SCAN & CALL" : "SCAN & ORDER"}</h4>
+              <p className="qrm-sub">{gold ? "Need water, napkin or the bill? Call our staff from your mobile!" : "Order directly from your mobile — no waiting!"}</p>
 
               <section className="qrm-staff" aria-label="Call a staff member">
                 <div className="qrm-staff-icon" aria-hidden="true">
@@ -318,7 +319,7 @@ const makeQr = () => {
                 </div>
                 <div className="qrm-staff-copy">
                   <b>Scan to Call a Staff</b>
-                  <span>Scan this QR to open the menu, then tap “Ring a Bell” to notify our staff.</span>
+                  <span>{gold ? "Scan this QR, tap what you need and press “Call Waiter”. Our staff will come to your table." : "Scan this QR to open the menu, then tap “Ring a Bell” to notify our staff."}</span>
                 </div>
               </section>
 

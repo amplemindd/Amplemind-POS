@@ -25,6 +25,7 @@ require("./routes/expenses");
 require("./routes/online");
 require("./routes/waiter");
 require("./routes/qr");
+require("./routes/zones");
 require("./routes/reports");
 require("./routes/platform");
 
