@@ -43,7 +43,7 @@ api.delete("/api/zones/:id", "tables.manage", async (ctx) => {
   await q("UPDATE bb_users SET zone_id = NULL WHERE zone_id = ?", [id]);
   await q("DELETE FROM bb_zones WHERE id = ?", [id]);
   await audit(ctx, { action: "Deleted", module: "Tables", details: `Deleted zone ${z.name}`, record_id: id, level: "warning" });
-  return { message: "Zone deleted. Its tables and waiters are now without a zone." };
+  return { message: "Zone deleted. Its tables and captains are now without a zone." };
 });
 
 // put tables into a zone (zone_id null = remove from zone)
@@ -61,9 +61,9 @@ api.put("/api/zones/assign/tables", "tables.manage", async (ctx) => {
 api.put("/api/zones/assign/waiter", "staff", async (ctx) => {
   const uid = Number(ctx.body.user_id) || 0;
   const zid = ctx.body.zone_id ? Number(ctx.body.zone_id) : null;
-  if (!(await one("SELECT id FROM bb_users WHERE id = ? AND role = 'waiter'", [uid]))) throw fail(404, "Waiter not found.");
+  if (!(await one("SELECT id FROM bb_users WHERE id = ? AND role = 'waiter'", [uid]))) throw fail(404, "Captain not found.");
   if (zid && !(await one("SELECT id FROM bb_zones WHERE id = ?", [zid]))) throw fail(404, "Zone not found.");
   await q("UPDATE bb_users SET zone_id = ? WHERE id = ?", [zid, uid]);
-  await audit(ctx, { action: "Updated", module: "Users", details: `Waiter zone changed`, record_id: uid });
-  return { message: "Waiter zone saved." };
+  await audit(ctx, { action: "Updated", module: "Users", details: `Captain zone changed`, record_id: uid });
+  return { message: "Captain zone saved." };
 });

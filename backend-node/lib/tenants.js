@@ -189,7 +189,7 @@ async function assertLoginFree(tid, userId, u) {
         409,
         key.startsWith("e:")
           ? "This email is already used by another account. Use a different email."
-          : "This mobile number is already used by another waiter account."
+          : "This mobile number is already used by another captain account."
       );
     }
   }

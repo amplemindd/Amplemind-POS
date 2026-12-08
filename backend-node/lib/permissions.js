@@ -2,7 +2,7 @@
 
 // Permission keys a role can have (shared by core.js and migrate.js).
 const PERMISSIONS = [
-  ["waiter", "Waiter mobile app (take orders, send KOT)"],
+  ["waiter", "Captain mobile app (take orders, send KOT)"],
   ["pos", "POS / Billing"],
   ["orders", "View orders"],
   ["orders.cancel", "Cancel orders / refunds"],

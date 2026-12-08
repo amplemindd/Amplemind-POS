@@ -21,7 +21,7 @@ export default function Waiter() {
   const { toast } = useUI();
   const ok = !!user && !user.public && can("waiter");
   useEffect(() => {
-    if (!ok) navigate("/waiter-login");
+    if (!ok) navigate("/captain-login");
   }, [ok]);
   const home = useFetch(ok ? "/waiter/home" : "", null, [], 15000);
   const [step, setStep] = useState("tables");
@@ -199,7 +199,7 @@ export default function Waiter() {
           className="wt-nav lo"
           onClick={async () => {
             await logout();
-            navigate("/waiter-login");
+            navigate("/captain-login");
           }}
         >
           <Icon n="logout" size={19} />
@@ -230,12 +230,12 @@ export default function Waiter() {
         </div>
         <div className="wt-who">
           <span className="wt-av">
-            {String(user.name || "W").trim().charAt(0).toUpperCase()}
+            {String(user.name || "C").trim().charAt(0).toUpperCase()}
           </span>
           <div>
             <b>{user.name}</b>
             <small>
-              Waiter{d ? ` · ${d.kots_today} KOT today` : ""}
+              Captain{d ? ` · ${d.kots_today} KOT today` : ""}
             </small>
           </div>
         </div>

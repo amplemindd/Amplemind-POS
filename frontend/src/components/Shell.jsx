@@ -49,7 +49,7 @@ const ADMIN = [
   ["expenses", "Expenses", "rupee", "/admin/expenses", "expenses"],
   ["taxes", "Taxes / GST", "percent", "/admin/taxes", "taxes"],
   ["users", "Staff / Users", "user", "/admin/users", "staff"],
-  ["waiters", "Waiters", "utensils", "/admin/waiters", "staff", "waiter_app"],
+  ["waiters", "Captains", "utensils", "/admin/captains", "staff", "waiter_app"],
   ["zones", "Zones & Rings", "pin", "/admin/zones", "tables.manage", "zones"],
   ["audit", "Audit Logs", "clock", "/admin/audit", "audit"],
   [
@@ -489,7 +489,7 @@ export default function Shell({ admin, children }) {
 
           if (isCall) {
             // Customer Call plays bell.mp3 only; skip the regular beep for this popup.
-            // Gold package: the ring is only for the waiter of the zone, the POS gets a silent notification.
+            // Gold package: the ring is only for the captain of the zone, the POS gets a silent notification.
             if (!event.silent) ringBell();
           } else {
             // New customer order: add to the "New Orders" list. The ring repeats until it is accepted.
@@ -891,7 +891,7 @@ export default function Shell({ admin, children }) {
               {umenu && (
                 <div className="dd sm">
                   <div className="dd-t">
-                    {user?.name} <small>({user?.role})</small>
+                    {user?.name} <small>({user?.role === "waiter" ? "captain" : user?.role})</small>
                   </div>
                   {isStaff ? (
                     <>

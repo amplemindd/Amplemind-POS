@@ -1,20 +1,22 @@
 import React, { useEffect, useState } from "react";
 import { API_URL, img } from "../lib/api";
+import CIcon from "../components/CallIcons";
 import "../styles/gold.css";
 
-// Gold package: the customer scans the table QR and can only CALL the waiter
+// Gold package: the customer scans the table QR and can only CALL the captain
 // (water, napkin, bill ...). There is no menu and no ordering here.
 const COOLDOWN = 15; // seconds between two calls (same as the server)
 const OPTIONS = [
-  ["water", "💧", "Water"],
-  ["napkin", "🧻", "Paper Napkin"],
-  ["cutlery", "🍴", "Cutlery"],
-  ["tissues", "🤧", "Tissues"],
-  ["clean", "🧽", "Clean Table"],
-  ["sauce", "🥫", "Sauce / Ketchup"],
-  ["menu", "📖", "Menu Card"],
-  ["other", "✍️", "Something else"],
+  ["water", "droplet", "Water"],
+  ["napkin", "roll", "Paper Napkin"],
+  ["cutlery", "utensils", "Cutlery"],
+  ["tissues", "tissue", "Tissues"],
+  ["clean", "sparkles", "Clean Table"],
+  ["sauce", "sauce", "Sauce / Ketchup"],
+  ["menu", "book", "Menu Card"],
+  ["other", "message", "Something else"],
 ];
+const POWERED_BY = "Powered by Amplemind Technologies Pvt Ltd";
 
 async function post(path, body) {
   const res = await fetch(API_URL + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -79,26 +81,47 @@ export default function CustomerCall({ token, info }) {
   return (
     <main className="gc">
       <header className="gc-head">
-        {info.logo_url ? <img className="gc-logo" src={img(info.logo_url)} alt="" /> : <span className="gc-logo ph">☕</span>}
-        <div>
+        {info.logo_url ? (
+          <img className="gc-logo" src={img(info.logo_url)} alt="" />
+        ) : (
+          <span className="gc-logo ph">
+            <CIcon n="coffee" size={26} />
+          </span>
+        )}
+        <div className="gc-id">
           <h1>{info.restaurant}</h1>
-          {info.show_tagline && info.tagline ? <small>{info.tagline}</small> : null}
+          <small>{POWERED_BY}</small>
         </div>
       </header>
 
       <section className="gc-table">
-        <span>You are at</span>
+        <span className="gc-pin">
+          <CIcon n="pin" size={20} />
+        </span>
+        <span className="gc-at">You are at</span>
         <b>Table {info.table.name}</b>
       </section>
 
       <h2 className="gc-q">How can we help you?</h2>
-      <p className="gc-sub">Tap what you need and press “Call Waiter”.</p>
+      <div className="gc-hint" role="note">
+        <span className="gc-hint-ic">
+          <CIcon n="pointer" size={22} />
+        </span>
+        <p>
+          Tap what you need and press <b>&ldquo;Call Captain&rdquo;</b>
+        </p>
+      </div>
 
       <div className="gc-grid">
-        {OPTIONS.map(([k, emoji, label]) => (
+        {OPTIONS.map(([k, icon, label]) => (
           <button key={k} type="button" className={`gc-opt ${picked.includes(k) ? "on" : ""}`} onClick={() => toggle(k)} aria-pressed={picked.includes(k)}>
-            <i>{emoji}</i>
+            <i className="gc-oi">
+              <CIcon n={icon} size={22} />
+            </i>
             <span>{label}</span>
+            <em className="gc-tick">
+              <CIcon n="check" size={13} stroke={3} />
+            </em>
           </button>
         ))}
       </div>
@@ -108,20 +131,31 @@ export default function CustomerCall({ token, info }) {
       )}
 
       <button type="button" className="gc-call" onClick={() => send()} disabled={blocked}>
-        <span className="gc-bell">🔔</span>
-        {left > 0 ? `Call again in ${left}s` : busy ? "Calling…" : picked.length ? `Call Waiter (${picked.length})` : "Call Waiter"}
+        <span className="gc-bell">
+          <CIcon n="bell" size={22} />
+        </span>
+        {left > 0 ? `Call again in ${left}s` : busy ? "Calling…" : picked.length ? `Call Captain (${picked.length})` : "Call Captain"}
       </button>
       <button type="button" className="gc-bill" onClick={() => send({ kind: "bill" })} disabled={blocked}>
-        🧾 Request the Bill
+        <CIcon n="receipt" size={20} />
+        Request the Bill
       </button>
 
       {msg.text && (
         <div className={`gc-msg ${msg.bad ? "bad" : "ok"}`} role="status">
-          {msg.text}
+          <CIcon n={msg.bad ? "alert" : "checkCircle"} size={18} />
+          <span>{msg.text}</span>
         </div>
       )}
 
-      <footer className="gc-foot">{info.phone ? <a href={`tel:${info.phone}`}>📞 {info.phone}</a> : null}</footer>
+      {info.phone ? (
+        <footer className="gc-foot">
+          <a href={`tel:${info.phone}`}>
+            <CIcon n="phone" size={16} />
+            {info.phone}
+          </a>
+        </footer>
+      ) : null}
     </main>
   );
 }

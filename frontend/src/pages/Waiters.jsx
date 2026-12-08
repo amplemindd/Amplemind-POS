@@ -19,15 +19,15 @@ export default function Waiters() {
   const list = all.filter((u) => `${u.name} ${u.phone || ""}`.toLowerCase().includes(search.trim().toLowerCase()));
   const st = (id) => (stats.data?.stats || []).find((x) => x.waiter_id === id) || { kots: 0, today: 0 };
   const refresh = () => { users.reload(); stats.reload(); };
-  const toggle = async (u) => { try { await api(`/users/${u.id}`, { method: "PUT", body: { ...staffToForm(u), is_active: !u.is_active } }); toast(u.is_active ? "Waiter disabled." : "Waiter enabled."); refresh(); setView(null); } catch (e) { toast(e.message, "err"); } };
+  const toggle = async (u) => { try { await api(`/users/${u.id}`, { method: "PUT", body: { ...staffToForm(u), is_active: !u.is_active } }); toast(u.is_active ? "Captain disabled." : "Captain enabled."); refresh(); setView(null); } catch (e) { toast(e.message, "err"); } };
   const resetPw = async (u) => { const pw = await ask(`Set a new password for ${u.name} (at least 8 characters):`, { input: true, okText: "Save password", title: "Reset password" }); if (pw) try { await api(`/users/${u.id}`, { method: "PUT", body: { ...staffToForm(u), password: pw } }); toast("Password changed."); } catch (e) { toast(e.message, "err"); } };
   if (users.error && !users.data) return <div className="page"><ErrorBox msg={users.error} retry={users.reloadFull} /></div>;
   return (
     <div className="page">
-      <div className="ph"><div><h1>Waiters</h1><p className="muted">Create waiter logins (mobile number + password) and keep their complete details in one place.</p></div>
-        <div className="row-end"><a className="btn" href="/waiter-login" target="_blank" rel="noreferrer"><Icon n="external" size={15} /> Waiter login page</a><button className="btn pri" onClick={() => setForm({ ...blankStaff, role: "waiter" })}><Icon n="plus" size={15} /> Add Waiter</button></div></div>
-      <div className="kpis"><Stat icon="users" label="Total waiters" value={String(all.length)} /><Stat icon="check" label="Active" value={String(all.filter((u) => u.is_active).length)} tone="blue" /><Stat icon="file" label="KOTs sent today" value={String((stats.data?.stats || []).reduce((s, x) => s + Number(x.today || 0), 0))} tone="amber" /></div>
-      {!users.data ? <Loading /> : !list.length ? <Empty icon="users" text={all.length ? "No waiter matches your search." : "No waiters yet. Add your first waiter."} /> : (
+      <div className="ph"><div><h1>Captains</h1><p className="muted">Create captain logins (mobile number + password) and keep their complete details in one place.</p></div>
+        <div className="row-end"><a className="btn" href="/captain-login" target="_blank" rel="noreferrer"><Icon n="external" size={15} /> Captain login page</a><button className="btn pri" onClick={() => setForm({ ...blankStaff, role: "waiter" })}><Icon n="plus" size={15} /> Add Captain</button></div></div>
+      <div className="kpis"><Stat icon="users" label="Total captains" value={String(all.length)} /><Stat icon="check" label="Active" value={String(all.filter((u) => u.is_active).length)} tone="blue" /><Stat icon="file" label="KOTs sent today" value={String((stats.data?.stats || []).reduce((s, x) => s + Number(x.today || 0), 0))} tone="amber" /></div>
+      {!users.data ? <Loading /> : !list.length ? <Empty icon="users" text={all.length ? "No captain matches your search." : "No captains yet. Add your first captain."} /> : (
         <div className="wgrid">
           {list.map((u, i) => (
             <article className={`wcard ${u.is_active ? "" : "off"}`} key={u.id} style={{ "--i": i }}>

@@ -23,7 +23,7 @@ async function catBody(b, existing) {
   if (dup) throw fail(409, "A category with this name already exists.");
   let tax = b.tax_rate_id ? Number(b.tax_rate_id) : null;
   if (tax && !(await one("SELECT id FROM bb_tax_rates WHERE id = ?", [tax]))) tax = null;
-  return { name, icon: str(b.icon, 20) || "☕", description: str(b.description, 255) || null, show_in_pos: bool(b.show_in_pos, 1), is_active: bool(b.is_active, 1), tax_rate_id: tax };
+  return { name, icon: str(b.icon, 20) || "coffee", description: str(b.description, 255) || null, show_in_pos: bool(b.show_in_pos, 1), is_active: bool(b.is_active, 1), tax_rate_id: tax };
 }
 
 api.post("/api/categories", "menu.manage", async (ctx) => {

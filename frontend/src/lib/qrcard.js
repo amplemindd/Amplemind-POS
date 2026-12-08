@@ -151,7 +151,7 @@ export async function buildQrCardPng(qrUrl, tableName, brandSettings = {}) {
   c.fillRect(42, H - 82, W - 84, 1);
   c.fillStyle = dark;
   c.font = `700 16px ${FONT}`;
-  c.fillText("Need help? Please ask our staff 🙂", W / 2, H - 52);
+  c.fillText("Need help? Please ask our staff.", W / 2, H - 52);
   c.fillStyle = "#94a3b8";
   c.font = `500 12px ${FONT}`;
   c.fillText(QR_BRAND.powered, W / 2, H - 27);

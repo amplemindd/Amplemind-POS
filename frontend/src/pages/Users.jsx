@@ -20,7 +20,7 @@ export default function Users() {
   const savePerms = async () => { try { await api(`/roles/${role}`, { method: "PUT", body: { permissions: perms } }); toast("Permissions saved."); roles.reload(); } catch (e) { toast(e.message, "err"); } };
   const addRole = async () => { const name = await ask("Name of the new role (letters and numbers):", { input: true, okText: "Create", title: "New role" }); if (name) try { await api("/roles", { method: "POST", body: { name } }); roles.reload(); setRole(name.toLowerCase().replace(/[^a-z0-9_-]/g, "")); } catch (e) { toast(e.message, "err"); } };
   const delUser = async (u) => {
-    const ok = await ask(`Delete "${u.name}" (${cap(u.role)})? This cannot be undone. Past orders and bills stay, but this login stops working. To only block login, use Edit and set the status to Disabled instead.`, { title: "Delete user", okText: "Delete", danger: true });
+    const ok = await ask(`Delete "${u.name}" (${u.role === "waiter" ? "Captain" : cap(u.role)})? This cannot be undone. Past orders and bills stay, but this login stops working. To only block login, use Edit and set the status to Disabled instead.`, { title: "Delete user", okText: "Delete", danger: true });
     if (!ok) return;
     try { await api(`/users/${u.id}`, { method: "DELETE" }); toast("User deleted."); users.reload(); } catch (e) { toast(e.message, "err"); }
   };
@@ -35,9 +35,9 @@ export default function Users() {
             <td><div className="uact"><button className="btn sm" onClick={() => setForm(staffToForm(u))}><Icon n="edit" /> Edit</button>{u.id !== user.id && <button className="btn sm ico dng" title="Delete user" aria-label="Delete user" onClick={() => delUser(u)}><Icon n="trash" /></button>}</div></td></tr>)}</tbody></table>)}</div></section>}
       {tab === "roles" && (!roles.data ? <Loading /> : (
         <Panel title="Roles & Permissions" right={<button className="btn sm" onClick={addRole}><Icon n="plus" /> New role</button>}>
-          <div className="tabs">{rl.map((r) => <button key={r.name} className={`tab ${role === r.name ? "on" : ""}`} onClick={() => setRole(r.name)}>{cap(r.name)}</button>)}</div>
+          <div className="tabs">{rl.map((r) => <button key={r.name} className={`tab ${role === r.name ? "on" : ""}`} onClick={() => setRole(r.name)}>{r.name === "waiter" ? "Captain" : cap(r.name)}</button>)}</div>
           {role === "admin" && <p className="note">The admin role always has full access.</p>}
-          <div className="perm-bar"><span><b>{perms.length}</b> of {roles.data.permissions.length} permissions enabled for <b>{cap(role)}</b></span>{role !== "admin" && <span className="perm-tools"><button type="button" className="btn sm" onClick={() => setPerms(roles.data.permissions.map((p) => p.key))}>Select all</button><button type="button" className="btn sm" onClick={() => setPerms([])}>Clear all</button></span>}</div>
+          <div className="perm-bar"><span><b>{perms.length}</b> of {roles.data.permissions.length} permissions enabled for <b>{role === "waiter" ? "Captain" : cap(role)}</b></span>{role !== "admin" && <span className="perm-tools"><button type="button" className="btn sm" onClick={() => setPerms(roles.data.permissions.map((p) => p.key))}>Select all</button><button type="button" className="btn sm" onClick={() => setPerms([])}>Clear all</button></span>}</div>
           <div className="perm-grid">{roles.data.permissions.map((p) => <label key={p.key} className="perm"><input type="checkbox" disabled={role === "admin"} checked={perms.includes(p.key)} onChange={(e) => setPerms(e.target.checked ? [...perms, p.key] : perms.filter((x) => x !== p.key))} /><span>{p.label}</span></label>)}</div>
           {role === "cashier" && <p className="note">The cashier role is also used by the public POS screen (no login). Keep it limited.</p>}
           <div className="sp-actions"><button className="btn pri" disabled={role === "admin"} onClick={savePerms}>Save Permissions</button></div></Panel>))}

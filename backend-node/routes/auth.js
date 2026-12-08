@@ -98,10 +98,10 @@ function staffExtra(b, old = {}) {
 }
 const EXTRA_SQL = "UPDATE bb_users SET aadhaar_no=?, aadhaar_image=?, bank_name=?, bank_account_no=?, ifsc_code=?, branch_name=?, passbook_image=?, joining_date=?, photo_image=? WHERE id=?";
 const extraVals = (x, id) => [x.aadhaar_no, x.aadhaar_image, x.bank_name, x.bank_account_no, x.ifsc_code, x.branch_name, x.passbook_image, x.joining_date, x.photo_image, id];
-const waiterPhone = (p) => { const d = String(p || "").replace(/\D/g, "").slice(-10); if (d.length !== 10) throw fail(400, "A waiter needs a valid 10-digit mobile number (it is the login ID)."); return d; };
+const waiterPhone = (p) => { const d = String(p || "").replace(/\D/g, "").slice(-10); if (d.length !== 10) throw fail(400, "A captain needs a valid 10-digit mobile number (it is the login ID)."); return d; };
 async function waiterCheck(v, id) {
   v.phone = waiterPhone(v.phone);
-  if (await one("SELECT id FROM bb_users WHERE role = 'waiter' AND phone = ? AND id <> ?", [v.phone, id])) throw fail(409, "A waiter with this mobile number already exists.");
+  if (await one("SELECT id FROM bb_users WHERE role = 'waiter' AND phone = ? AND id <> ?", [v.phone, id])) throw fail(409, "A captain with this mobile number already exists.");
 }
 async function roleExists(role) { if (!(await one("SELECT name FROM bb_roles WHERE name = ?", [role]))) throw fail(400, "Unknown role."); }
 

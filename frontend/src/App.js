@@ -52,7 +52,7 @@ const ADMIN = {
   "/admin/expenses": [Expenses, "expenses"],
   "/admin/taxes": [Taxes, "taxes"],
   "/admin/users": [Users, "staff"],
-  "/admin/waiters": [Waiters, "staff", "waiter_app"],
+  "/admin/captains": [Waiters, "staff", "waiter_app"],
   "/admin/zones": [Zones, "tables.manage", "zones"],
   "/admin/audit": [Audit, "audit"],
   "/admin/notifications": [Notifications, "notifications"],
@@ -136,8 +136,8 @@ function Router() {
     return <Login />;
   }
 
-  // Waiter login page.
-  if (path === "/waiter-login") {
+  // Captain login page (/waiter-login still works as an old link).
+  if (path === "/captain-login" || path === "/waiter-login") {
     return <WaiterLogin />;
   }
 
@@ -146,10 +146,10 @@ function Router() {
     return <Login />;
   }
 
-  // Waiter panel.
-  if (path === "/waiter") {
+  // Captain panel (/waiter still works as an old link).
+  if (path === "/captain" || path === "/waiter") {
     if (user.role === "waiter" || can("waiter")) {
-      // Gold: waiter only receives zone-wise customer calls. Platinum: full waiter ordering app.
+      // Gold: captain only receives zone-wise customer calls. Platinum: full captain ordering app.
       if (edition === "gold") return <WaiterCalls />;
       if (has("waiter_order")) return <Waiter />;
       return <NotInPackage edition={edition} feature="waiter_app" />;

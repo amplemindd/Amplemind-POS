@@ -37,7 +37,7 @@ export default function Login() {
   useEffect(() => {
     if (user) {
       if (user.role === "waiter") {
-        navigate("/waiter");
+        navigate("/captain");
       } else if (user.role === "cashier") {
         navigate("/admin/pos");
       } else {
@@ -56,7 +56,7 @@ export default function Login() {
       const u = await login(f.email.trim(), f.password);
 
       if (u.role === "waiter") {
-        navigate("/waiter");
+        navigate("/captain");
       } else if (u.role === "cashier") {
         navigate("/admin/pos");
       } else {

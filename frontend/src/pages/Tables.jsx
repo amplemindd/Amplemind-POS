@@ -319,11 +319,11 @@ const makeQr = () => {
                 </div>
                 <div className="qrm-staff-copy">
                   <b>Scan to Call a Staff</b>
-                  <span>{gold ? "Scan this QR, tap what you need and press “Call Waiter”. Our staff will come to your table." : "Scan this QR to open the menu, then tap “Ring a Bell” to notify our staff."}</span>
+                  <span>{gold ? "Scan this QR, tap what you need and press “Call Captain”. Our staff will come to your table." : "Scan this QR to open the menu, then tap “Ring a Bell” to notify our staff."}</span>
                 </div>
               </section>
 
-              <div className="qrm-help">Need help? Please ask our staff 🙂</div>
+              <div className="qrm-help">Need help? Please ask our staff.</div>
               <small className="qrm-powered">{QR_BRAND.powered}</small>
             </div>
           </Modal>,

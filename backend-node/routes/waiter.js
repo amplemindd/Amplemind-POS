@@ -18,16 +18,16 @@ api.post("/api/waiter/login", null, async (ctx) => {
   const login = await findLogin("p:" + phone);
   if (!login) {
     failed(key);
-    console.warn(`[waiter login] No waiter with mobile ${phone}. Create it from Admin > Waiters.`);
+    console.warn(`[captain login] No captain with mobile ${phone}. Create it from Admin > Captains.`);
     throw fail(401, "Wrong mobile number or password.");
   }
   await ensureTenant(login.tenant_id);
   return runRaw(login.tenant_id, async () => {
     const u = await one("SELECT u.*, r.permissions FROM bb_users u LEFT JOIN bb_roles r ON r.name = u.role WHERE u.role = 'waiter' AND RIGHT(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(u.phone, ' ', ''), '-', ''), '+', ''), '(', ''), ')', ''), 10) = ?", [phone]);
-    if (!u) console.warn(`[waiter login] No user with role 'waiter' and phone ${phone}. Create it from Admin > Waiters.`);
+    if (!u) console.warn(`[captain login] No user with role 'waiter' and phone ${phone}. Create it from Admin > Captains.`);
     if (!u || !u.is_active || !(await bcrypt.compare(password, u.password_hash))) {
       failed(key);
-      await audit({ ip: ctx.ip, req: ctx.req }, { action: "Failed", module: "System", details: `Failed waiter login for ${phone}`, level: "warning", user_name: phone });
+      await audit({ ip: ctx.ip, req: ctx.req }, { action: "Failed", module: "System", details: `Failed captain login for ${phone}`, level: "warning", user_name: phone });
       throw fail(401, u && !u.is_active ? "This account is disabled. Please contact the manager." : "Wrong mobile number or password.");
     }
     const tenantRow = await getTenant(login.tenant_id);
@@ -37,7 +37,7 @@ api.post("/api/waiter/login", null, async (ctx) => {
     attempts.delete(key);
     await q("UPDATE bb_users SET last_login = NOW() WHERE id = ?", [u.id]);
     const user = { id: u.id, name: u.name, email: u.email, role: u.role };
-    await audit({ user, ip: ctx.ip, req: ctx.req }, { action: "Login", module: "System", details: "Waiter login successful" });
+    await audit({ user, ip: ctx.ip, req: ctx.req }, { action: "Login", module: "System", details: "Captain login successful" });
     return { token: signToken(user), user: { ...user, permissions: JSON.parse(u.permissions || "[]") }, edition: ED.norm(tenantRow.edition) };
   });
 });
