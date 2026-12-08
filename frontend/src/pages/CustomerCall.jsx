@@ -81,13 +81,14 @@ export default function CustomerCall({ token, info }) {
   return (
     <main className="gc">
       <header className="gc-head">
-        {info.logo_url ? (
-          <img className="gc-logo" src={img(info.logo_url)} alt="" />
-        ) : (
-          <span className="gc-logo ph">
-            <CIcon n="coffee" size={26} />
-          </span>
-        )}
+        <img
+          className="gc-logo"
+          src={info.logo_url ? img(info.logo_url) : `${process.env.PUBLIC_URL || ""}/amplemind-logo.png`}
+          alt=""
+          onError={(e) => {
+            e.currentTarget.style.visibility = "hidden";
+          }}
+        />
         <div className="gc-id">
           <h1>{info.restaurant}</h1>
           <small>{POWERED_BY}</small>
@@ -148,14 +149,6 @@ export default function CustomerCall({ token, info }) {
         </div>
       )}
 
-      {info.phone ? (
-        <footer className="gc-foot">
-          <a href={`tel:${info.phone}`}>
-            <CIcon n="phone" size={16} />
-            {info.phone}
-          </a>
-        </footer>
-      ) : null}
     </main>
   );
 }

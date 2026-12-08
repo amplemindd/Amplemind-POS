@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "../lib/api";
+import { api, img } from "../lib/api";
 import { navigate, useAuth, useFetch, useUI } from "../lib/store";
 import CIcon from "../components/CallIcons";
 import "../styles/gold.css";
@@ -107,12 +107,14 @@ export default function WaiterCalls() {
   };
 
   if (!ok) return null;
-  const initial = String(user.name || "C").trim().charAt(0).toUpperCase();
+  const logoSrc = settings && settings.logo_url ? img(settings.logo_url) : `${process.env.PUBLIC_URL || ""}/amplemind-logo.png`;
   return (
     <main className="gw">
       <header className="gw-top">
         <div className="gw-who">
-          <span className="gw-av">{initial}</span>
+          <span className="gw-logo">
+            <img src={logoSrc} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+          </span>
           <div>
             <b>{user.name}</b>
             <small>
