@@ -296,14 +296,18 @@ td.right,th.right{text-align:right}
 @media (max-width:520px){.grid2,.grid3,.kpis{grid-template-columns:1fr 1fr}.meta{grid-template-columns:1fr}.top h1{font-size:21px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-  .adgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:16px}
-  .adcard{overflow:hidden;display:flex;flex-direction:column}.adcard.off{opacity:.62}
-  .adimg{position:relative;aspect-ratio:3/1;background:#e9efe9;overflow:hidden}.adimg img{width:100%;height:100%;object-fit:cover;display:block}
-  .adnum{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px}
-  .adbody{padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}.adlink{font-size:12.5px;color:var(--brand,#15803d);word-break:break-all;text-decoration:none}
-  .adstats{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--muted,#6b7a72);flex-wrap:wrap}
-  .adacts{display:flex;gap:6px;padding:0 14px 14px;flex-wrap:wrap}
-  .adprev{aspect-ratio:3/1;border:1px dashed var(--line,#cfd8d1);border-radius:10px;display:grid;place-items:center;overflow:hidden;margin-bottom:12px;background:rgba(0,0,0,.03)}.adprev img{width:100%;height:100%;object-fit:cover}
+  .adlist{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+  .adrow{display:flex;align-items:center;gap:16px;padding:12px}.adrow.off .adthumb,.adrow.off .adinfo{opacity:.55}
+  .adthumb{position:relative;flex:none;width:260px;height:84px;border-radius:10px;overflow:hidden;background:#e9efe9;display:grid;place-items:center;color:var(--muted,#6b7a72);font-size:12px;text-align:center}
+  .adthumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .adnum{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px}
+  .adinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.adinfo b{font-size:15px;overflow-wrap:anywhere}
+  .adlink{font-size:12.5px;color:var(--brand,#15803d);word-break:break-all;text-decoration:none}
+  .adstats{display:flex;gap:12px;align-items:center;font-size:12.5px;color:var(--muted,#6b7a72);flex-wrap:wrap}
+  .adacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:330px}
+  .adacts .btn{display:inline-flex;align-items:center;gap:6px}.adacts .btn svg{width:16px;height:16px}
+  @media (max-width:820px){.adrow{flex-direction:column;align-items:stretch}.adthumb{width:100%;height:auto;aspect-ratio:4/1}.adacts{justify-content:flex-start;max-width:none}}
+  .adprev{aspect-ratio:4/1;border:1px dashed var(--line,#cfd8d1);border-radius:10px;display:grid;place-items:center;overflow:hidden;margin-bottom:12px;background:rgba(0,0,0,.03)}.adprev img{width:100%;height:100%;object-fit:cover}
 </style>
 </head>
 <body>
@@ -1005,14 +1009,15 @@ td.right,th.right{text-align:right}
       if (!file.files[0]) return;
       fileToAd(file.files[0]).then(function (d) { picked = d; show(d); err.textContent = ""; }).catch(function (e) { err.textContent = e.message; });
     });
-    var title = h("input", { maxlength: 120, placeholder: "Optional, only for your own reference", value: ad ? ad.title || "" : "" });
+    var title = h("input", { maxlength: 120, placeholder: "e.g. Diwali Offer - ABC Sweets", value: ad ? ad.title || "" : "" });
     var link = h("input", { type: "url", placeholder: "https://www.example.com", value: ad ? ad.link_url || "" : "" });
     var err = h("div", { class: "err" });
     modal(ad ? "Edit advertisement" : "Add advertisement", "Shown at the end of the page customers see after scanning a table QR code.",
-      h("div", {}, preview, field("Image", file, "Banner size 1200 \u00D7 400 px (3:1) looks best. It is shown full width, about 100\u2013150 px high on a phone."),
-        field("Website link", link, "Opens when the customer taps the banner. Leave empty for a banner without a link."), field("Title", title), err),
+      h("div", {}, preview, field("Image", file, "Banner size 1200 \u00D7 300 px (4:1) looks best. It is shown full width, about 80\u2013120 px high on a phone."),
+        field("Website link", link, "Opens when the customer taps the banner. Leave empty for a banner without a link."), field("Advertisement name", title, "Only you see this. It helps you recognise the advertisement in the list."), err),
       [{ text: "Cancel" }, { text: ad ? "Save" : "Add advertisement", kind: "", onClick: function (close, b) {
         if (!ad && !picked) { err.textContent = "Please choose an image."; return; }
+        if (!title.value.trim()) { err.textContent = "Please give this advertisement a name."; return; }
         var body = { title: title.value, link_url: link.value };
         if (picked) body.image_data = picked;
         busy(b, api(ad ? "/ads/" + ad.id : "/ads", { method: ad ? "PUT" : "POST", body: body })).then(function (r) { close(); toast(r.message); done(); }).catch(function (e) { err.textContent = e.message; });
@@ -1022,30 +1027,52 @@ td.right,th.right{text-align:right}
     var canEdit = isOwner();
     setHead("Advertisements", "Banners that slide automatically at the end of the page customers see after scanning a table QR code.",
       canEdit ? [h("button", { class: "btn", onclick: function () { adModal(null, refreshView); } }, icon("plus"), "Add advertisement")] : []);
+    function act(path, body, okMsg) {
+      return api(path, { method: body && body.__post ? "POST" : "PUT", body: body && body.__post ? { dir: body.dir } : body })
+        .then(function (r) { toast(okMsg || r.message); refreshView(); }).catch(function (e) { toast(e.message, true); });
+    }
+    function row(a, i, ads) {
+      var on = !!Number(a.is_active), name = a.title || "Untitled advertisement";
+      var thumb = h("div", { class: "adthumb" }, h("span", { class: "adnum", text: "#" + (i + 1) }));
+      if (a.image_url) {
+        var im = h("img", { src: a.image_url, alt: name });
+        im.addEventListener("error", function () { im.remove(); thumb.appendChild(h("span", { text: "Image not available" })); });
+        thumb.insertBefore(im, thumb.firstChild);
+      } else thumb.appendChild(h("span", { text: "No image" }));
+      return h("div", { class: "card adrow" + (on ? "" : " off") },
+        thumb,
+        h("div", { class: "adinfo" },
+          h("b", { text: name }),
+          a.link_url ? h("a", { href: a.link_url, target: "_blank", rel: "noopener", class: "adlink", text: a.link_url }) : h("span", { class: "muted", text: "No website link" }),
+          h("div", { class: "adstats" },
+            h("span", { class: "pill " + (on ? "active" : "off"), text: on ? "Live" : "Hidden" }),
+            h("span", { text: "Added " + fdate(a.created_at) }), h("span", { text: nf(a.views) + " views" }), h("span", { text: nf(a.clicks) + " taps" }))),
+        canEdit ? h("div", { class: "adacts" },
+          h("button", { class: "btn ghost sm", title: "Move earlier", disabled: i === 0, onclick: function () { act("/ads/" + a.id + "/move", { __post: 1, dir: "up" }); } }, icon("up")),
+          h("button", { class: "btn ghost sm", title: "Move later", disabled: i === ads.length - 1, onclick: function () { act("/ads/" + a.id + "/move", { __post: 1, dir: "down" }); } }, icon("downa")),
+          h("button", { class: "btn ghost sm", onclick: function () { act("/ads/" + a.id, { is_active: !on }, on ? "Advertisement hidden." : "Advertisement is live."); } }, on ? "Hide" : "Show"),
+          h("button", { class: "btn ghost sm", onclick: function () { adModal(a, refreshView); } }, icon("edit"), "Edit"),
+          h("button", { class: "btn danger sm", onclick: function () {
+            confirmBox("Delete \u201C" + name + "\u201D?", "The banner will disappear from every customer page.", "Delete", true).then(function (ok) {
+              if (!ok) return;
+              api("/ads/" + a.id, { method: "DELETE" }).then(function (r) { toast(r.message); refreshView(); }).catch(function (e) { toast(e.message, true); });
+            });
+          } }, icon("trash"), "Delete")) : null);
+    }
     api("/ads").then(function (d) {
       c.textContent = "";
       var ads = d.ads || [];
-      var live = ads.filter(function (a) { return !!a.is_active; }).length;
+      var live = ads.filter(function (a) { return !!Number(a.is_active); }).length;
       c.appendChild(h("div", { class: "tm-info" }, icon("image"), h("div", {},
         h("p", {}, "Customers see these in this order, sliding automatically. Tapping a banner opens its website. ", h("b", { text: live + " live" }), " of " + ads.length + "."),
-        h("p", { class: "muted", text: "Use the arrows to change the order. Switch a banner off to hide it without deleting it." }))));
+        h("p", { class: "muted", text: "Use the arrows to change the order. Hide a banner to stop showing it without deleting it." }))));
       if (!ads.length) return c.appendChild(h("div", { class: "card" }, empty("No advertisements yet", "Click \u201CAdd advertisement\u201D to upload your first banner.", "image")));
-      c.appendChild(h("div", { class: "adgrid" }, ads.map(function (a, i) {
-        function act(path, body) { return api(path, { method: body ? "POST" : "PUT", body: body }).then(function (r) { toast(r.message); refreshView(); }).catch(function (e) { toast(e.message, true); }); }
-        var on = !!a.is_active;
-        return h("div", { class: "card adcard" + (on ? "" : " off") },
-          h("div", { class: "adimg" }, h("img", { src: a.image_url, alt: a.title || "Advertisement" }), h("span", { class: "adnum", text: "#" + (i + 1) })),
-          h("div", { class: "adbody" },
-            h("b", { text: a.title || "Advertisement " + (i + 1) }),
-            a.link_url ? h("a", { href: a.link_url, target: "_blank", rel: "noopener", class: "adlink", text: a.link_url }) : h("span", { class: "muted", text: "No link" }),
-            h("div", { class: "adstats" }, h("span", { text: nf(a.views) + " views" }), h("span", { text: nf(a.clicks) + " taps" }), h("span", { class: "pill " + (on ? "active" : "off"), text: on ? "Live" : "Hidden" }))),
-          canEdit ? h("div", { class: "adacts" },
-            h("button", { class: "btn ghost sm", title: "Move earlier", disabled: i === 0, onclick: function () { act("/ads/" + a.id + "/move", { dir: "up" }); } }, icon("up")),
-            h("button", { class: "btn ghost sm", title: "Move later", disabled: i === ads.length - 1, onclick: function () { act("/ads/" + a.id + "/move", { dir: "down" }); } }, icon("downa")),
-            h("button", { class: "btn ghost sm", onclick: function () { api("/ads/" + a.id, { method: "PUT", body: { is_active: !on } }).then(function (r) { toast(on ? "Advertisement hidden." : "Advertisement is live."); refreshView(); }).catch(function (e) { toast(e.message, true); }); } }, on ? "Hide" : "Show"),
-            h("button", { class: "btn ghost sm", title: "Edit", onclick: function () { adModal(a, refreshView); } }, icon("edit")),
-            h("button", { class: "btn danger sm", title: "Delete", onclick: function () { confirmBox("Delete this advertisement?", "The banner will disappear from every customer page.", "Delete", true).then(function (ok) { if (!ok) return; api("/ads/" + a.id, { method: "DELETE" }).then(function (r) { toast(r.message); refreshView(); }).catch(function (e) { toast(e.message, true); }); }); } }, icon("trash"))) : null);
-      })));
+      var list = h("div", { class: "adlist" });
+      ads.forEach(function (a, i) {
+        try { list.appendChild(row(a, i, ads)); }
+        catch (e) { list.appendChild(h("div", { class: "card pad", text: "Advertisement #" + a.id + " could not be shown: " + e.message })); }
+      });
+      c.appendChild(list);
     }).catch(function (e) { loadError(c, e); });
   };
 
