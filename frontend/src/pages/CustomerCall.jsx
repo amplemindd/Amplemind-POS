@@ -26,7 +26,7 @@ const CY = 200;
 const RO = 194; // outer radius
 const RI = 72; // inner radius (the Call Captain button sits inside)
 const GAP = 1.8; // degrees between two slices
-const CR = 9; // rounded corners
+const CR = 5; // rounded corners
 const rad = (d) => (d * Math.PI) / 180;
 const pt = (a, r) => `${(CX + r * Math.cos(rad(a))).toFixed(2)} ${(CY + r * Math.sin(rad(a))).toFixed(2)}`;
 function slicePath(start) {
