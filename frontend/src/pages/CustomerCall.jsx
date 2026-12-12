@@ -23,10 +23,10 @@ const POWERED_BY = "Powered by Amplemind Technologies Pvt Ltd";
 // ---- wheel geometry (SVG units; the picture scales to the screen width) ----
 const CX = 200;
 const CY = 200;
-const RO = 192; // outer radius
-const RI = 74; // inner radius (the Call Captain button sits inside)
-const GAP = 2.4; // degrees between two slices
-const CR = 13; // rounded corners
+const RO = 194; // outer radius
+const RI = 72; // inner radius (the Call Captain button sits inside)
+const GAP = 1.8; // degrees between two slices
+const CR = 9; // rounded corners
 const rad = (d) => (d * Math.PI) / 180;
 const pt = (a, r) => `${(CX + r * Math.cos(rad(a))).toFixed(2)} ${(CY + r * Math.sin(rad(a))).toFixed(2)}`;
 function slicePath(start) {
@@ -46,7 +46,7 @@ const SLICES = OPTIONS.map(([key, icon, lines], i) => {
   return { key, icon, lines, d: slicePath(start), x: CX + R * Math.cos(mid), y: CY + R * Math.sin(mid) };
 });
 const Glyph = ({ n, x, y, size }) => (
-  <svg x={x} y={y} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+  <svg x={x} y={y} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
     {ICON_PATHS[n]}
   </svg>
 );
@@ -167,17 +167,17 @@ export default function CustomerCall({ token, info }) {
         <circle cx={CX} cy={CY} r={RO + 6} className="gc-rim" />
         {SLICES.map((s) => {
           const on = picked.includes(s.key);
-          const h = s.lines.length * 19 + 32 + 6;
+          const h = s.lines.length * 19 + 36 + 4;
           const top = s.y - h / 2;
           return (
             <g key={s.key} className={`gc-sec ${on ? "on" : ""}`} role="button" tabIndex={0} aria-pressed={on} aria-label={s.lines.join(" ")} onClick={() => toggle(s.key)} onKeyDown={onKey(() => toggle(s.key))}>
               <path d={s.d} />
               <g className="gc-glyph">
-                <Glyph n={s.icon} x={s.x - 17} y={top} size={34} />
+                <Glyph n={s.icon} x={s.x - 19} y={top - 2} size={38} />
               </g>
               <text textAnchor="middle" className="gc-lab">
                 {s.lines.map((t, k) => (
-                  <tspan key={t} x={s.x} y={top + 34 + 20 + k * 19}>
+                  <tspan key={t} x={s.x} y={top + 38 + 18 + k * 19}>
                     {t}
                   </tspan>
                 ))}
@@ -221,7 +221,6 @@ export default function CustomerCall({ token, info }) {
       )}
 
       <button type="button" className="gc-bill" onClick={() => send({ kind: "bill" })} disabled={blocked}>
-        <CIcon n="receipt" size={26} stroke={1.8} />
         Request the Bill
       </button>
 
