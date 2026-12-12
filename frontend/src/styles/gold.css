@@ -19,9 +19,9 @@
 .gc-table b{display:flex;align-items:center;justify-content:center;min-width:44%;padding:0 14px;border-left:1.5px solid var(--bd);background:#fff;font-size:25px;font-weight:800;letter-spacing:-.4px;color:var(--gd)}
 .gc-q{margin:22px 0 0;text-align:center;font-size:27px;line-height:1.2;font-weight:800;letter-spacing:-.5px}
 .gc-ul{display:block;width:56px;height:3px;margin:10px auto 0;border-radius:5px!important;background:linear-gradient(90deg,#1b8a2b,#49b556)}
-.gc-hint{margin:18px 0 20px;padding:11px 6px;border:1.5px solid var(--bd);border-radius:10px!important;background:#fff;text-align:center;box-shadow:none}
-.gc-hint p{margin:0;font-size:12.4px;line-height:1.45;color:#26352b}
-.gc-hint b{color:#000;font-weight:800}
+.gc-hint{position:relative;margin:18px 0 20px;padding:12px 8px;border:2px solid var(--g);border-radius:10px!important;background:#eafbe6;text-align:center;box-shadow:0 0 0 0 rgba(27,138,43,.45);animation:gchint 2s ease-in-out infinite}
+.gc-hint p{margin:0;font-size:12.6px;line-height:1.45;font-weight:600;color:#0e4d18}
+.gc-hint b{color:var(--gd);font-weight:800;background:#fff;padding:1px 6px;border-radius:5px}
 .gc-wheel{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;overflow:visible;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .gc-rim{fill:#fff;stroke:#dcf1d8;stroke-width:3;opacity:1}
 .gc-sec{cursor:pointer;color:var(--g);outline:none}
@@ -34,7 +34,10 @@
 .gc-lab{font-size:15.5px;font-weight:700;fill:#000;font-family:inherit}
 .gc-chk circle{fill:var(--g);stroke:#fff;stroke-width:2.5}
 .gc-chk path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.gc-centre{cursor:pointer;color:#fff;outline:none}
+.gc-centre{cursor:pointer;color:#fff;outline:none;transform-box:fill-box;transform-origin:center}
+.gc-centre:not(.off){animation:gczoom 1.8s ease-in-out infinite}
+.gc-centre:active:not(.off){animation:none;transform:scale(.94)}
+.gc-pulse{fill:none;stroke:#1b8a2b;stroke-width:3;transform-box:fill-box;transform-origin:center;animation:gcripple 1.8s ease-out infinite;pointer-events:none}
 .gc-ring{fill:#fff;stroke:#bdeab7;stroke-width:3}
 .gc-centre:active:not(.off) circle:nth-child(2){filter:brightness(.92)}
 .gc-centre:focus-visible .gc-ring{stroke:#f59e0b;stroke-width:5}
@@ -44,6 +47,9 @@
 .gc-ct{font-size:19.5px;font-weight:800;fill:#fff;font-family:inherit}
 .gc-cnt{fill:#fff;stroke:var(--g);stroke-width:2}
 .gc-cnt-t{font-size:14px;font-weight:800;fill:var(--gd);font-family:inherit}
+@keyframes gczoom{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes gcripple{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.5);opacity:0}}
+@keyframes gchint{0%,100%{box-shadow:0 0 0 0 rgba(27,138,43,.4)}50%{box-shadow:0 0 0 7px rgba(27,138,43,0)}}
 @keyframes gcring{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(14deg)}82%{transform:rotate(-12deg)}88%{transform:rotate(8deg)}94%{transform:rotate(-5deg)}}
 .gc-in{width:100%;margin-top:16px;height:50px;padding:0 15px;border:1.5px solid var(--bd);border-radius:10px!important;font:inherit;font-size:15px;outline:0;background:#fff}
 .gc-in:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(27,138,43,.16)}
@@ -56,14 +62,15 @@
 .gc-msg.ok{background:#dcfce7;color:#14532d}
 .gc-msg.bad{background:#fde2e0;color:#b42318}
 .gc .ads{margin-top:26px}
-.gc .ads-view{border-radius:10px;background:#fff;box-shadow:0 2px 10px -4px rgba(0,0,0,.18)}
+.gc .ads-view{box-sizing:border-box;border:1.5px solid #cfe9cb;border-radius:10px;background:#fff;box-shadow:none}
+html:has(.gc),body:has(.gc),body:has(.gc) #root{background:#fff!important}
 .gc-msg{border-radius:10px!important}
 .gc-center{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:var(--mu)}
 .gc-center h2{margin:0;color:var(--tx)}
 .gc-spin{width:34px;height:34px;border-radius:50%!important;border:3px solid #cfe3d5;border-top-color:var(--g);animation:gcspin .8s linear infinite}
 @keyframes gcspin{to{transform:rotate(360deg)}}
 @media (max-width:360px){.gc-q{font-size:24px}.gc-table b{font-size:23px}.gc-bill{font-size:20px;height:60px}}
-@media (prefers-reduced-motion:reduce){.gc-centre .gc-bellg,.gw-card,.gw-live.hot i,.gw-empty-ic,.gw-empty-ic::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.gc-centre,.gc-pulse,.gc-hint,.gc-centre .gc-bellg,.gw-card,.gw-live.hot i,.gw-empty-ic,.gw-empty-ic::after{animation:none}}
 
 /* ---- Captain call screen ---- */
 .gw{min-height:100vh;min-height:100dvh;background:#f3f7f4;max-width:640px;margin:0 auto;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}

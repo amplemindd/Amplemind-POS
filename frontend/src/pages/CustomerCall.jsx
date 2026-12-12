@@ -192,6 +192,7 @@ export default function CustomerCall({ token, info }) {
           );
         })}
         <g className={`gc-centre ${blocked ? "off" : ""}`} role="button" tabIndex={blocked ? -1 : 0} aria-disabled={blocked} aria-label="Call Captain" onClick={() => send()} onKeyDown={onKey(() => send())}>
+          {!blocked && <circle cx={CX} cy={CY} r="66" className="gc-pulse" />}
           <circle cx={CX} cy={CY} r="66" className="gc-ring" />
           <circle cx={CX} cy={CY} r="58" fill="url(#gcBtn)" filter="url(#gcShadow)" />
           <g className="gc-bellg">
