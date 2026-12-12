@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { API_URL, img } from "../lib/api";
 import CIcon from "../components/CallIcons";
+import AdSlider from "../components/AdSlider";
 import "../styles/gold.css";
 
 // Gold package: the customer scans the table QR and can only CALL the captain
@@ -149,6 +150,8 @@ export default function CustomerCall({ token, info }) {
         </div>
       )}
 
+      {/* advertisements chosen by the Platform Admin: always the very last thing on the page */}
+      <AdSlider />
     </main>
   );
 }

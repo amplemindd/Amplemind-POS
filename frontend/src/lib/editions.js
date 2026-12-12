@@ -14,3 +14,10 @@ const FEATURES = {
 export const normEdition = (e) => (EDITION_NAMES[String(e || "").toLowerCase()] ? String(e).toLowerCase() : "platinum");
 export const hasFeature = (edition, feature) => !!FEATURES[feature] && FEATURES[feature].includes(normEdition(edition));
 export const featureEditions = (feature) => (FEATURES[feature] || []).map((e) => EDITION_NAMES[e]).join(" / ");
+
+// Gold = the "Call Captain" package. Its admin only shows what the calling system needs:
+// call history, tables (+ QR codes), captains, zones and settings. Everything else (POS, orders, menu ...) is hidden.
+export const GOLD_ADMIN_PAGES = ["calls", "tables", "waiters", "zones", "settings"]; // sidebar keys
+export const GOLD_ADMIN_PATHS = ["/admin/calls", "/admin/tables", "/admin/captains", "/admin/zones", "/admin/settings"];
+export const GOLD_HOME = "/admin/calls";
+export const isGold = (edition) => normEdition(edition) === "gold";

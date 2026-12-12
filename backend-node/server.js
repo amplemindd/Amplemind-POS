@@ -28,6 +28,7 @@ require("./routes/qr");
 require("./routes/zones");
 require("./routes/reports");
 require("./routes/platform");
+require("./routes/ads");
 
 const { startAutoBackup } = require("./routes/system");
 

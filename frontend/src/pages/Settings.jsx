@@ -31,7 +31,10 @@ const SEC = {
 const TABS = [["general", "General", "gear", ["info", "business", "theme"]], ["info", "Restaurant Info", "store", ["info"]], ["pos", "POS Settings", "monitor", ["pos"]], ["tax", "Tax / GST", "percent", ["tax"]], ["pay", "Payment Methods", "card", ["pay"]], ["receipt", "Receipt & Invoice", "receipt", ["receipt"]], ["tables", "Table Settings", "table", ["tables"]], ["users", "Users & Roles", "users", []], ["notif", "Notification Settings", "bell", ["notif"]], ["system", "System Settings", "tool", ["system"]], ["integr", "Integrations", "globe", []], ["backup", "Backup & Data", "save", []]];
 
 export default function Settings() {
-  const { settings, refresh, can } = useAuth();
+  const { settings, refresh, can, edition } = useAuth();
+  const gold = edition === "gold"; // Gold = Call Captain package: only a few settings apply
+  const GOLD_TABS = ["general", "info", "tables", "notif", "backup"];
+  const GOLD_HIDE = ["dine_in_enabled", "takeaway_enabled", "delivery_enabled", "online_enabled"];
   const { toast, ask } = useUI();
   const [s, setS] = useState({ ...settings, border_color: effective(settings, "border_color"), icon_color: effective(settings, "icon_color") });
   const [tab, setTab] = useState("general");
@@ -86,13 +89,13 @@ export default function Settings() {
   return (
     <div className="page">
       <div className="ph"><div><h1><Icon n="gear" /> Settings</h1><p className="muted">Manage your café system settings, preferences and configurations</p></div><button className="btn pri" disabled={busy} onClick={save}><Icon n="save" /> {busy ? "Saving…" : "Save Changes"}</button></div>
-      <div className="stabs">{TABS.map(([k, l, ic]) => <button key={k} className={`stab ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}><Icon n={ic} size={20} />{l}</button>)}</div>
+      <div className="stabs">{TABS.filter(([k]) => !gold || GOLD_TABS.includes(k)).map(([k, l, ic]) => <button key={k} className={`stab ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}><Icon n={ic} size={20} />{l}</button>)}</div>
       <div className="sgrid">
         {t[3].map((k) => (
           <Panel key={k} title={SEC[k][0]} right={<small className="muted">{SEC[k][1]}</small>}>
             {k === "info" && <div className="logo-row"><div><b>Logo (optional)</b><ImagePick value={logo && logo !== "remove" ? logo : logo === "remove" ? "" : img(s.logo_url)} onChange={(v) => setLogo(v || "remove")} label="Upload logo" /></div></div>}
             {k === "tax" && <Field label="Default GST Rate"><select value={s.default_tax_rate_id} onChange={(e) => set("default_tax_rate_id", Number(e.target.value))}><option value={0}>None (0%)</option>{(rates.data?.rates || []).filter((r) => r.is_active).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></Field>}
-            <div className="form-grid">{SEC[k][2].map(field)}</div>
+            <div className="form-grid">{SEC[k][2].filter(([key]) => !gold || !GOLD_HIDE.includes(key)).map(field)}</div>
             {k === "receipt" && <EdPrintSettings />}
             {k === "receipt" && (
               <div className="form-grid" style={{ marginTop: 10 }}>

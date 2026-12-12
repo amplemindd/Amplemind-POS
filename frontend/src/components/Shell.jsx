@@ -13,6 +13,7 @@ import { SafeImg, useClickAway } from "../lib/ui";
 import { KotAutoPrint } from "./Receipt";
 import { edEnabled } from "../lib/edprint";
 import PlatIcon from "./PlatIcon";
+import { GOLD_ADMIN_PAGES, GOLD_HOME } from "../lib/editions";
 const LOGO = process.env.PUBLIC_URL + "/amplemind-logo.png"; // logo file: frontend/public/amplemind-logo.png
 const BRAND_NAME = "Amplemind POS";
 const BRAND_SUB = "Powered by Amplemind Technologies Pvt Ltd.";
@@ -42,6 +43,7 @@ const ADMIN = [
   ["pos", "POS / Billing", "cart", "/admin/pos", "pos"],
   ["orders", "Orders", "receipt", "/admin/orders", "orders"],
   ["online", "Online Orders", "globe", "/admin/online", "pos"],
+  ["calls", "Call History", "bell", "/admin/calls", "tables.manage", "zones"],
   ["tables", "Tables", "table", "/admin/tables", "tables"],
   ["categories", "Categories & Items", "folder", "/admin/categories", "menu"],
   ["customers", "Customers", "users", "/admin/customers", "customers"],
@@ -84,7 +86,8 @@ const NOTE_LINK = {
 };
 
 export default function Shell({ admin, children }) {
-  const { user, settings, can, has, logout, isStaff } = useAuth();
+  const { user, settings, can, has, logout, isStaff, edition } = useAuth();
+  const gold = edition === "gold"; // Gold = Call Captain package: no POS / orders / menu in the sidebar or header
   const path = usePath();
   const [search, setSearch] = useState("");
   const [catSel, setCatSel] = useState("");
@@ -573,7 +576,7 @@ export default function Shell({ admin, children }) {
   const ordRef = useClickAway(() => setOrdMenu(""));
   const groups = [["held", "Held bills", openOrders]];
   const uRef = useClickAway(() => setUmenu(false));
-  const nav = admin ? ADMIN.filter((n) => can(n[4]) && (!n[5] || has(n[5]))) : PUBLIC;
+  const nav = admin ? ADMIN.filter((n) => can(n[4]) && (!n[5] || has(n[5])) && (!gold || GOLD_ADMIN_PAGES.includes(n[0]))) : PUBLIC;
   const poCats = cats.data?.categories || [];
   const poCur = String(catSel || (poCats[0] && poCats[0].id) || "");
   const act = (to) => (to === "/" ? path === "/" : path === to);
@@ -627,7 +630,7 @@ export default function Shell({ admin, children }) {
           >
             <Icon n="menu" size={22} />
           </button>
-          <A to={admin ? "/admin-dashboard" : "/"} className="brand">
+          <A to={admin ? (gold ? GOLD_HOME : "/admin-dashboard") : "/"} className="brand">
             <span className="blogo" style={CIRCLE(48)}>
               <SafeImg
                 src={settings.logo_url ? img(settings.logo_url) : LOGO}
@@ -659,7 +662,7 @@ export default function Shell({ admin, children }) {
               </small>
             </span>
           </A>
-          <div className="hsearch">
+          <div className={`hsearch${gold ? " gold-off" : ""}`}>
             <Icon n="search" size={17} />
             <input
               value={search}
@@ -669,7 +672,7 @@ export default function Shell({ admin, children }) {
             />
           </div>
           <div className="hright">
-            <div className="ordic" ref={ordRef}>
+            <div className={`ordic${gold ? " gold-off" : ""}`} ref={ordRef}>
               <div className="ordw">
                 <button
                   className={`hbtn plat neworders ${hasPending ? "alert ringing" : ""}`}
@@ -896,7 +899,7 @@ export default function Shell({ admin, children }) {
                   {isStaff ? (
                     <>
                       {!admin && (
-                        <A to="/admin-dashboard" className="dd-l">
+                        <A to={gold ? GOLD_HOME : "/admin-dashboard"} className="dd-l">
                           <Icon n="home" size={16} /> Admin Dashboard
                         </A>
                       )}

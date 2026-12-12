@@ -295,6 +295,15 @@ td.right,th.right{text-align:right}
 }
 @media (max-width:520px){.grid2,.grid3,.kpis{grid-template-columns:1fr 1fr}.meta{grid-template-columns:1fr}.top h1{font-size:21px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .adgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:16px}
+  .adcard{overflow:hidden;display:flex;flex-direction:column}.adcard.off{opacity:.62}
+  .adimg{position:relative;aspect-ratio:3/1;background:#e9efe9;overflow:hidden}.adimg img{width:100%;height:100%;object-fit:cover;display:block}
+  .adnum{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px}
+  .adbody{padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}.adlink{font-size:12.5px;color:var(--brand,#15803d);word-break:break-all;text-decoration:none}
+  .adstats{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--muted,#6b7a72);flex-wrap:wrap}
+  .adacts{display:flex;gap:6px;padding:0 14px 14px;flex-wrap:wrap}
+  .adprev{aspect-ratio:3/1;border:1px dashed var(--line,#cfd8d1);border-radius:10px;display:grid;place-items:center;overflow:hidden;margin-bottom:12px;background:rgba(0,0,0,.03)}.adprev img{width:100%;height:100%;object-fit:cover}
 </style>
 </head>
 <body>
@@ -351,7 +360,11 @@ td.right,th.right{text-align:right}
     ext: '<path d="M14 3h7v7M10 14L21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>',
     trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
     inbox: '<path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
-    rupee: '<path d="M6 4h12M6 9h12M9 4c5 0 7 2 7 5s-2 5-7 5l7 6"/>'
+    rupee: '<path d="M6 4h12M6 9h12M9 4c5 0 7 2 7 5s-2 5-7 5l7 6"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    downa: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/>'
   };
   function icon(name) {
     var t = document.createElement("template");
@@ -501,6 +514,7 @@ td.right,th.right{text-align:right}
     { id: "cafes", label: "Cafes", icon: "store", badge: true },
     { id: "plans", label: "Plans", icon: "tag" },
     { id: "payments", label: "Payments", icon: "wallet" },
+    { id: "ads", label: "Advertisements", icon: "image" },
     { id: "activity", label: "Activity", icon: "pulse" },
     { id: "team", label: "Team", icon: "users", owner: true },
     { id: "settings", label: "Settings", icon: "gear", owner: true }
@@ -958,6 +972,81 @@ td.right,th.right{text-align:right}
     [from, to].forEach(function (x) { x.addEventListener("change", load); });
     q.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(load, 300); });
     load();
+  };
+
+  /* ============ ADVERTISEMENTS ============ */
+  // Banners that slide at the very end of the page a customer sees after scanning a table QR code.
+  var AD_W = 1200; // pictures are shrunk to this width before upload (keeps them light for mobile data)
+  function fileToAd(file) {
+    return new Promise(function (res, rej) {
+      if (!/^image\//.test(file.type)) return rej(new Error("Please choose an image (JPG, PNG or WebP)."));
+      var fr = new FileReader();
+      fr.onerror = function () { rej(new Error("Could not read this file.")); };
+      fr.onload = function () {
+        var im = new Image();
+        im.onerror = function () { rej(new Error("This image could not be opened.")); };
+        im.onload = function () {
+          var k = Math.min(1, AD_W / im.width), cv = document.createElement("canvas");
+          cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+          var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+          res(cv.toDataURL("image/jpeg", 0.85));
+        };
+        im.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  function adModal(ad, done) {
+    var picked = "", preview = h("div", { class: "adprev" });
+    function show(src) { preview.textContent = ""; if (src) preview.appendChild(h("img", { src: src, alt: "" })); else preview.appendChild(h("span", { class: "muted", text: "No image chosen" })); }
+    show(ad ? ad.image_url : "");
+    var file = h("input", { type: "file", accept: "image/*" });
+    file.addEventListener("change", function () {
+      if (!file.files[0]) return;
+      fileToAd(file.files[0]).then(function (d) { picked = d; show(d); err.textContent = ""; }).catch(function (e) { err.textContent = e.message; });
+    });
+    var title = h("input", { maxlength: 120, placeholder: "Optional, only for your own reference", value: ad ? ad.title || "" : "" });
+    var link = h("input", { type: "url", placeholder: "https://www.example.com", value: ad ? ad.link_url || "" : "" });
+    var err = h("div", { class: "err" });
+    modal(ad ? "Edit advertisement" : "Add advertisement", "Shown at the end of the page customers see after scanning a table QR code.",
+      h("div", {}, preview, field("Image", file, "Banner size 1200 \u00D7 400 px (3:1) looks best. It is shown full width, about 100\u2013150 px high on a phone."),
+        field("Website link", link, "Opens when the customer taps the banner. Leave empty for a banner without a link."), field("Title", title), err),
+      [{ text: "Cancel" }, { text: ad ? "Save" : "Add advertisement", kind: "", onClick: function (close, b) {
+        if (!ad && !picked) { err.textContent = "Please choose an image."; return; }
+        var body = { title: title.value, link_url: link.value };
+        if (picked) body.image_data = picked;
+        busy(b, api(ad ? "/ads/" + ad.id : "/ads", { method: ad ? "PUT" : "POST", body: body })).then(function (r) { close(); toast(r.message); done(); }).catch(function (e) { err.textContent = e.message; });
+      } }]);
+  }
+  VIEWS.ads = function (c) {
+    var canEdit = isOwner();
+    setHead("Advertisements", "Banners that slide automatically at the end of the page customers see after scanning a table QR code.",
+      canEdit ? [h("button", { class: "btn", onclick: function () { adModal(null, refreshView); } }, icon("plus"), "Add advertisement")] : []);
+    api("/ads").then(function (d) {
+      c.textContent = "";
+      var ads = d.ads || [];
+      var live = ads.filter(function (a) { return !!a.is_active; }).length;
+      c.appendChild(h("div", { class: "tm-info" }, icon("image"), h("div", {},
+        h("p", {}, "Customers see these in this order, sliding automatically. Tapping a banner opens its website. ", h("b", { text: live + " live" }), " of " + ads.length + "."),
+        h("p", { class: "muted", text: "Use the arrows to change the order. Switch a banner off to hide it without deleting it." }))));
+      if (!ads.length) return c.appendChild(h("div", { class: "card" }, empty("No advertisements yet", "Click \u201CAdd advertisement\u201D to upload your first banner.", "image")));
+      c.appendChild(h("div", { class: "adgrid" }, ads.map(function (a, i) {
+        function act(path, body) { return api(path, { method: body ? "POST" : "PUT", body: body }).then(function (r) { toast(r.message); refreshView(); }).catch(function (e) { toast(e.message, true); }); }
+        var on = !!a.is_active;
+        return h("div", { class: "card adcard" + (on ? "" : " off") },
+          h("div", { class: "adimg" }, h("img", { src: a.image_url, alt: a.title || "Advertisement" }), h("span", { class: "adnum", text: "#" + (i + 1) })),
+          h("div", { class: "adbody" },
+            h("b", { text: a.title || "Advertisement " + (i + 1) }),
+            a.link_url ? h("a", { href: a.link_url, target: "_blank", rel: "noopener", class: "adlink", text: a.link_url }) : h("span", { class: "muted", text: "No link" }),
+            h("div", { class: "adstats" }, h("span", { text: nf(a.views) + " views" }), h("span", { text: nf(a.clicks) + " taps" }), h("span", { class: "pill " + (on ? "active" : "off"), text: on ? "Live" : "Hidden" }))),
+          canEdit ? h("div", { class: "adacts" },
+            h("button", { class: "btn ghost sm", title: "Move earlier", disabled: i === 0, onclick: function () { act("/ads/" + a.id + "/move", { dir: "up" }); } }, icon("up")),
+            h("button", { class: "btn ghost sm", title: "Move later", disabled: i === ads.length - 1, onclick: function () { act("/ads/" + a.id + "/move", { dir: "down" }); } }, icon("downa")),
+            h("button", { class: "btn ghost sm", onclick: function () { api("/ads/" + a.id, { method: "PUT", body: { is_active: !on } }).then(function (r) { toast(on ? "Advertisement hidden." : "Advertisement is live."); refreshView(); }).catch(function (e) { toast(e.message, true); }); } }, on ? "Hide" : "Show"),
+            h("button", { class: "btn ghost sm", title: "Edit", onclick: function () { adModal(a, refreshView); } }, icon("edit")),
+            h("button", { class: "btn danger sm", title: "Delete", onclick: function () { confirmBox("Delete this advertisement?", "The banner will disappear from every customer page.", "Delete", true).then(function (ok) { if (!ok) return; api("/ads/" + a.id, { method: "DELETE" }).then(function (r) { toast(r.message); refreshView(); }).catch(function (e) { toast(e.message, true); }); }); } }, icon("trash"))) : null);
+      })));
+    }).catch(function (e) { loadError(c, e); });
   };
 
   /* ============ ACTIVITY ============ */

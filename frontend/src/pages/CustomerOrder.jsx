@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import "../styles/customer-app.css";
 import Icon from "../components/customer/Icons";
+import AdSlider from "../components/AdSlider";
 import { API_URL, img, money } from "../lib/api";
 import {
   AboutPage,
@@ -804,6 +805,10 @@ export default function CustomerOrder({ token }) {
           <p>Thank you for visiting {data.restaurant}!</p>
           <small>Powered by Amplemind Technologies Pvt Ltd.</small>
         </footer>
+        {/* advertisements chosen by the Platform Admin: the very last thing on the page */}
+        <div style={{ padding: "0 14px 96px" }}>
+          <AdSlider />
+        </div>
       </main>
 
       {/* ===== floating cart bar ===== */}

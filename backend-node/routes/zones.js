@@ -67,3 +67,26 @@ api.put("/api/zones/assign/waiter", "staff", async (ctx) => {
   await audit(ctx, { action: "Updated", module: "Users", details: `Captain zone changed`, record_id: uid });
   return { message: "Captain zone saved." };
 });
+
+// Call history (Gold): every customer call with who answered it and how fast
+api.get("/api/calls", "tables.manage", async (ctx) => {
+  const days = { today: 0, week: 6, month: 29 };
+  const range = Object.prototype.hasOwnProperty.call(days, ctx.query.range) ? ctx.query.range : "today";
+  const from = `created_at >= DATE_SUB(CURDATE(), INTERVAL ${days[range]} DAY)`;
+  const calls = await q(
+    `SELECT c.id, c.table_name, c.kind, c.needs, c.note, c.status, c.acked_name, c.acked_at, c.created_at, z.name AS zone_name,
+            IF(c.acked_at IS NULL, NULL, TIMESTAMPDIFF(SECOND, c.created_at, c.acked_at)) AS response_sec
+     FROM bb_calls c LEFT JOIN bb_zones z ON z.id = c.zone_id
+     WHERE c.${from} ORDER BY c.id DESC LIMIT 300`
+  );
+  const [st] = await q(
+    `SELECT COUNT(*) total, COALESCE(SUM(status = 'pending'),0) pending, COALESCE(SUM(kind = 'bill'),0) bills,
+            AVG(IF(acked_at IS NULL, NULL, TIMESTAMPDIFF(SECOND, created_at, acked_at))) avg_sec
+     FROM bb_calls WHERE ${from}`
+  );
+  return {
+    range,
+    calls,
+    stats: { total: Number(st.total) || 0, pending: Number(st.pending) || 0, bills: Number(st.bills) || 0, avg_sec: st.avg_sec === null ? null : Math.round(Number(st.avg_sec)) },
+  };
+});

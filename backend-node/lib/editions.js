@@ -33,6 +33,7 @@ const RULES = [
   [/^\/api\/waiter\/login$/, "waiter_app"],
   [/^\/api\/waiters\/stats$/, "waiter_app"],
   [/^\/api\/zones(\/.*)?$/, "zones"],
+  [/^\/api\/calls(\/.*)?$/, "zones"],
   [/^\/api\/feedback(\/.*)?$/, "feedback"],
 ];
 

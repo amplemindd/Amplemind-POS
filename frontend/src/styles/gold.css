@@ -162,3 +162,7 @@
 .zn-t small{display:block;font-weight:500;opacity:.65;font-size:11px}
 .zn-t.on{border-color:#166534;background:rgba(22,101,52,.12)}
 .zn-w{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,#d7e5da);flex-wrap:wrap}
+
+/* Gold package: hide header parts that belong to POS / orders (search, new orders, Swiggy / Zomato, held bills) */
+.gold-off{display:none!important}
+.ch .ch-ic{font-size:20px;line-height:1}

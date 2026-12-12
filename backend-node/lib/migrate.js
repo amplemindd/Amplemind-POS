@@ -653,6 +653,19 @@ const PLATFORM_DDL_2 = [
     tenant_id INT NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (key_type, key_value)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  // Advertisements shown at the very end of the customer's table-QR page (managed by the Platform Admin)
+  `CREATE TABLE IF NOT EXISTS platform_ads (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(120) NULL,
+    image_url VARCHAR(255) NOT NULL,
+    link_url VARCHAR(500) NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    is_active TINYINT NOT NULL DEFAULT 1,
+    views INT NOT NULL DEFAULT 0,
+    clicks INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX (is_active, sort_order)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
 ];
 

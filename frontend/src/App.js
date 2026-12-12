@@ -1,6 +1,6 @@
 import Icon from "./lib/icons";
-import React from "react";
-import { A, AuthProvider, UIProvider, useAuth, usePath } from "./lib/store";
+import React, { useEffect } from "react";
+import { A, AuthProvider, UIProvider, navigate, useAuth, usePath } from "./lib/store";
 
 import Shell from "./components/Shell";
 import Login from "./pages/Login";
@@ -26,7 +26,8 @@ import Settings from "./pages/Settings";
 import QrEntry from "./pages/QrEntry";
 import Zones from "./pages/Zones";
 import WaiterCalls from "./pages/WaiterCalls";
-import { EDITION_NAMES, featureEditions } from "./lib/editions";
+import CallHistory from "./pages/CallHistory";
+import { EDITION_NAMES, featureEditions, GOLD_ADMIN_PATHS, GOLD_HOME } from "./lib/editions";
 
 // Public POS is no longer the home page.
 // POS is available after login at /admin/pos.
@@ -45,6 +46,7 @@ const ADMIN = {
   "/admin/pos": [Pos, "pos"],
   "/admin/orders": [Orders, "orders"],
   "/admin/online": [OnlineOrders, "pos"],
+  "/admin/calls": [CallHistory, "tables.manage", "zones"],
   "/admin/tables": [Tables, "tables"],
   "/admin/categories": [Categories, "menu"],
   "/admin/customers": [Customers, "customers"],
@@ -75,6 +77,14 @@ function NotInPackage({ edition, feature }) {
       </div>
     </div>
   );
+}
+
+// Gold cafes only use the "Call Captain" pages: anything else sends them to Call History.
+function GoHome({ to }) {
+  useEffect(() => {
+    navigate(to);
+  }, [to]);
+  return null;
 }
 
 function Denied({ admin }) {
@@ -157,6 +167,8 @@ function Router() {
 
     return <Denied admin={false} />;
   }
+
+  if (edition === "gold" && !GOLD_ADMIN_PATHS.includes(path)) return <GoHome to={GOLD_HOME} />;
 
   const admin = path.startsWith("/admin");
   const entry = (admin ? ADMIN : PUBLIC)[path];
