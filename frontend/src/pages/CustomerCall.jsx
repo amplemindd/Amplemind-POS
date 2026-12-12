@@ -1,23 +1,55 @@
 import React, { useEffect, useState } from "react";
 import { API_URL, img } from "../lib/api";
-import CIcon from "../components/CallIcons";
+import CIcon, { ICON_PATHS } from "../components/CallIcons";
 import AdSlider from "../components/AdSlider";
 import "../styles/gold.css";
 
 // Gold package: the customer scans the table QR and can only CALL the captain
 // (water, napkin, bill ...). There is no menu and no ordering here.
 const COOLDOWN = 15; // seconds between two calls (same as the server)
+// [key, icon, label lines] in clockwise order, starting at the top-left slice of the wheel
 const OPTIONS = [
-  ["water", "droplet", "Water"],
-  ["napkin", "roll", "Paper Napkin"],
-  ["cutlery", "utensils", "Cutlery"],
-  ["tissues", "tissue", "Tissues"],
-  ["clean", "sparkles", "Clean Table"],
-  ["sauce", "sauce", "Sauce / Ketchup"],
-  ["menu", "book", "Menu Card"],
-  ["other", "message", "Something else"],
+  ["water", "droplet", ["Water"]],
+  ["napkin", "roll", ["Paper", "Napkin"]],
+  ["tissues", "tissue", ["Tissues"]],
+  ["sauce", "sauce", ["Sauce /", "Ketchup"]],
+  ["other", "message", ["Something", "else"]],
+  ["menu", "book", ["Menu", "Card"]],
+  ["clean", "sparkles", ["Clean", "Table"]],
+  ["cutlery", "utensils", ["Cutlery"]],
 ];
 const POWERED_BY = "Powered by Amplemind Technologies Pvt Ltd";
+
+// ---- wheel geometry (SVG units; the picture scales to the screen width) ----
+const CX = 200;
+const CY = 200;
+const RO = 192; // outer radius
+const RI = 74; // inner radius (the Call Captain button sits inside)
+const GAP = 2.4; // degrees between two slices
+const CR = 13; // rounded corners
+const rad = (d) => (d * Math.PI) / 180;
+const pt = (a, r) => `${(CX + r * Math.cos(rad(a))).toFixed(2)} ${(CY + r * Math.sin(rad(a))).toFixed(2)}`;
+function slicePath(start) {
+  const a1 = start + GAP / 2;
+  const a2 = start + 45 - GAP / 2;
+  const dO = (CR / RO) * (180 / Math.PI);
+  const dI = (CR / RI) * (180 / Math.PI);
+  return (
+    `M${pt(a1 + dO, RO)} A${RO} ${RO} 0 0 1 ${pt(a2 - dO, RO)} Q${pt(a2, RO)} ${pt(a2, RO - CR)} L${pt(a2, RI + CR)} ` +
+    `Q${pt(a2, RI)} ${pt(a2 - dI, RI)} A${RI} ${RI} 0 0 0 ${pt(a1 + dI, RI)} Q${pt(a1, RI)} ${pt(a1, RI + CR)} L${pt(a1, RO - CR)} Q${pt(a1, RO)} ${pt(a1 + dO, RO)}Z`
+  );
+}
+const SLICES = OPTIONS.map(([key, icon, lines], i) => {
+  const start = -135 + i * 45;
+  const mid = rad(start + 22.5);
+  const R = (RI + RO) / 2 + 6;
+  return { key, icon, lines, d: slicePath(start), x: CX + R * Math.cos(mid), y: CY + R * Math.sin(mid) };
+});
+const Glyph = ({ n, x, y, size }) => (
+  <svg x={x} y={y} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    {ICON_PATHS[n]}
+  </svg>
+);
 
 async function post(path, body) {
   const res = await fetch(API_URL + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -79,8 +111,17 @@ export default function CustomerCall({ token, info }) {
   };
   const blocked = busy || left > 0;
 
+  const centre = left > 0 ? ["Wait", `${left}s`] : busy ? ["Calling", "…"] : ["Call", "Captain"];
+  const onKey = (fn) => (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fn();
+    }
+  };
+
   return (
     <main className="gc">
+      <div className="gc-wave" aria-hidden="true" />
       <header className="gc-head">
         <img
           className="gc-logo"
@@ -90,6 +131,7 @@ export default function CustomerCall({ token, info }) {
             e.currentTarget.style.visibility = "hidden";
           }}
         />
+        <i className="gc-vl" />
         <div className="gc-id">
           <h1>{info.restaurant}</h1>
           <small>{POWERED_BY}</small>
@@ -97,49 +139,89 @@ export default function CustomerCall({ token, info }) {
       </header>
 
       <section className="gc-table">
-        <span className="gc-pin">
-          <CIcon n="pin" size={20} />
+        <span className="gc-at">
+          <CIcon n="pin" size={30} stroke={1.6} />
+          You are at
         </span>
-        <span className="gc-at">You are at</span>
         <b>Table {info.table.name}</b>
       </section>
 
       <h2 className="gc-q">How can we help you?</h2>
+      <i className="gc-ul" />
       <div className="gc-hint" role="note">
-        <span className="gc-hint-ic">
-          <CIcon n="pointer" size={22} />
-        </span>
         <p>
-          Tap what you need and press <b>&ldquo;Call Captain&rdquo;</b>
+          Tap what you need or press <b>&ldquo;Call Captain&rdquo;</b> for assistance.
         </p>
       </div>
 
-      <div className="gc-grid">
-        {OPTIONS.map(([k, icon, label]) => (
-          <button key={k} type="button" className={`gc-opt ${picked.includes(k) ? "on" : ""}`} onClick={() => toggle(k)} aria-pressed={picked.includes(k)}>
-            <i className="gc-oi">
-              <CIcon n={icon} size={22} />
-            </i>
-            <span>{label}</span>
-            <em className="gc-tick">
-              <CIcon n="check" size={13} stroke={3} />
-            </em>
-          </button>
-        ))}
-      </div>
+      <svg className="gc-wheel" viewBox="0 0 400 400" role="group" aria-label="What do you need?">
+        <defs>
+          <radialGradient id="gcBtn" cx="50%" cy="35%" r="75%">
+            <stop offset="0" stopColor="#3fb04a" />
+            <stop offset="1" stopColor="#0f7a1f" />
+          </radialGradient>
+          <filter id="gcShadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="6" stdDeviation="7" floodColor="#0f7a1f" floodOpacity=".35" />
+          </filter>
+        </defs>
+        <circle cx={CX} cy={CY} r={RO + 6} className="gc-rim" />
+        {SLICES.map((s) => {
+          const on = picked.includes(s.key);
+          const h = s.lines.length * 19 + 32 + 6;
+          const top = s.y - h / 2;
+          return (
+            <g key={s.key} className={`gc-sec ${on ? "on" : ""}`} role="button" tabIndex={0} aria-pressed={on} aria-label={s.lines.join(" ")} onClick={() => toggle(s.key)} onKeyDown={onKey(() => toggle(s.key))}>
+              <path d={s.d} />
+              <g className="gc-glyph">
+                <Glyph n={s.icon} x={s.x - 17} y={top} size={34} />
+              </g>
+              <text textAnchor="middle" className="gc-lab">
+                {s.lines.map((t, k) => (
+                  <tspan key={t} x={s.x} y={top + 34 + 20 + k * 19}>
+                    {t}
+                  </tspan>
+                ))}
+              </text>
+              {on && (
+                <g className="gc-chk" transform={`translate(${s.x + 24} ${top - 6})`}>
+                  <circle r="11" />
+                  <path d="M-5 0.5 -1.5 4 5.5 -3.5" />
+                </g>
+              )}
+            </g>
+          );
+        })}
+        <g className={`gc-centre ${blocked ? "off" : ""}`} role="button" tabIndex={blocked ? -1 : 0} aria-disabled={blocked} aria-label="Call Captain" onClick={() => send()} onKeyDown={onKey(() => send())}>
+          <circle cx={CX} cy={CY} r="66" className="gc-ring" />
+          <circle cx={CX} cy={CY} r="58" fill="url(#gcBtn)" filter="url(#gcShadow)" />
+          <g className="gc-bellg">
+            <Glyph n="bell" x={CX - 18} y={CY - 46} size={36} />
+          </g>
+          <text textAnchor="middle" className="gc-ct">
+            <tspan x={CX} y={CY + 17}>
+              {centre[0]}
+            </tspan>
+            <tspan x={CX} y={CY + 39}>
+              {centre[1]}
+            </tspan>
+          </text>
+          {picked.length > 0 && !blocked && (
+            <g transform={`translate(${CX + 40} ${CY - 44})`}>
+              <circle r="12" className="gc-cnt" />
+              <text textAnchor="middle" y="4.5" className="gc-cnt-t">
+                {picked.length}
+              </text>
+            </g>
+          )}
+        </g>
+      </svg>
 
       {picked.includes("other") && (
         <input className="gc-in" value={other} maxLength={80} onChange={(e) => setOther(e.target.value)} placeholder="Tell us what you need" autoFocus />
       )}
 
-      <button type="button" className="gc-call" onClick={() => send()} disabled={blocked}>
-        <span className="gc-bell">
-          <CIcon n="bell" size={22} />
-        </span>
-        {left > 0 ? `Call again in ${left}s` : busy ? "Calling…" : picked.length ? `Call Captain (${picked.length})` : "Call Captain"}
-      </button>
       <button type="button" className="gc-bill" onClick={() => send({ kind: "bill" })} disabled={blocked}>
-        <CIcon n="receipt" size={20} />
+        <CIcon n="receipt" size={26} stroke={1.8} />
         Request the Bill
       </button>
 

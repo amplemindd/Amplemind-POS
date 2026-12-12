@@ -32,6 +32,8 @@ const P = {
   arrow: <path d="M5 12h14m-7-7 7 7-7 7" />,
 };
 
+export const ICON_PATHS = P;
+
 export default function CIcon({ n, size = 20, className = "", stroke = 1.8 }) {
   return (
     <svg className={`ci ${className}`} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
