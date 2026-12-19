@@ -4,7 +4,7 @@
 .ci{display:block;flex:none}
 
 /* ---- customer call page (wheel) ---- */
-.gc{--g:#1b8a2b;--gd:#0e6b1c;--gl:#eefaec;--bd:#c3ebbd;position:relative;isolation:isolate;min-height:100vh;min-height:100dvh;background:#fff;max-width:520px;margin:0 auto;padding:0 16px calc(120px + env(safe-area-inset-bottom,0px))}
+.gc{--g:#1b8a2b;--gd:#0e6b1c;--gl:#eefaec;--bd:#c3ebbd;position:relative;isolation:isolate;min-height:100vh;min-height:100dvh;background:#fff;max-width:520px;margin:0 auto;padding:0 16px calc(14px + env(safe-area-inset-bottom,0px))}
 .gc-wave{display:none!important;position:fixed;left:0;right:0;bottom:0;height:96px;z-index:-1;pointer-events:none;background:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 120' preserveAspectRatio='none'%3E%3Cpath d='M0 60 C100 20 200 20 300 55 S500 100 600 50 V120 H0Z' fill='%23dff5da' fill-opacity='.85'/%3E%3Cpath d='M0 85 C120 55 230 60 330 85 S520 110 600 80 V120 H0Z' fill='%23c9edc3' fill-opacity='.7'/%3E%3C/svg%3E") center bottom/100% 100% no-repeat}
 .gc-head{position:relative;display:flex;align-items:center;gap:14px;padding:22px 2px 18px}
 .gc-head::after{display:none!important;content:"";position:absolute;top:0;right:-4px;width:112px;height:104px;background:linear-gradient(135deg,#e3f8de,#a6e19f);clip-path:path("M0 0H98Q112 0 112 14V104C84 78 34 40 0 0Z");opacity:.9;pointer-events:none;z-index:-1}
